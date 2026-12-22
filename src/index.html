@@ -337,7 +337,7 @@
                 </button>
                 <div id="line-style-menu" class="hidden absolute top-full left-0 mt-1 bg-gray-700 rounded-lg shadow-lg py-1 z-50 min-w-[120px]">
                     <button data-style="solid" class="w-full px-4 py-2 text-left hover:bg-gray-600 flex items-center gap-2">
-                        <div class="line-style-preview-solid w-12 h-0.5 rounded" style="background-color: #ff0000"></div>
+                        <div class="line-style-preview-solid w-12 h-0.5 rounded-sm" style="background-color: #ff0000"></div>
                         <span>Solid</span>
                     </button>
                     <button data-style="dashed" class="w-full px-4 py-2 text-left hover:bg-gray-600 flex items-center gap-2">
@@ -377,7 +377,7 @@
                 <button id="shape-fill-btn" class="toolbar-btn flex items-center gap-1" title="Fill color">
                     <div
                         id="shape-fill-indicator"
-                        class="w-4 h-4 rounded border border-gray-400"
+                        class="w-4 h-4 rounded-sm border border-gray-400"
                         style="
                             background: transparent;
                             background-image: linear-gradient(45deg, #ccc 25%, transparent 25%), linear-gradient(-45deg, #ccc 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #ccc 75%), linear-gradient(-45deg, transparent 75%, #ccc 75%);
@@ -466,7 +466,7 @@
                 <canvas id="main-canvas"></canvas>
 
                 <!-- Text input overlay (hidden by default) -->
-                <textarea id="text-input" class="absolute hidden bg-transparent border-none outline-none resize-none overflow-hidden" placeholder="Type text..." rows="1"></textarea>
+                <textarea id="text-input" class="absolute hidden bg-transparent border-none outline-hidden resize-none overflow-hidden" placeholder="Type text..." rows="1"></textarea>
             </div>
 
             <!-- Drop zone overlay -->
@@ -485,21 +485,21 @@
             <form method="dialog" class="space-y-4">
                 <div>
                     <label class="block text-sm text-gray-400 mb-1">Filename</label>
-                    <input type="text" id="saveas-filename" class="w-full bg-gray-700 border border-gray-600 rounded px-3 py-2" placeholder="screenshot.png" />
+                    <input type="text" id="saveas-filename" class="w-full bg-gray-700 border border-gray-600 rounded-sm px-3 py-2" placeholder="screenshot.png" />
                 </div>
                 <div>
                     <label class="block text-sm text-gray-400 mb-1">Resize (optional)</label>
                     <div class="flex items-center gap-2">
-                        <input type="number" id="saveas-width" class="w-24 bg-gray-700 border border-gray-600 rounded px-3 py-2" placeholder="Width" />
+                        <input type="number" id="saveas-width" class="w-24 bg-gray-700 border border-gray-600 rounded-sm px-3 py-2" placeholder="Width" />
                         <span class="text-gray-500">or</span>
-                        <input type="number" id="saveas-height" class="w-24 bg-gray-700 border border-gray-600 rounded px-3 py-2" placeholder="Height" />
+                        <input type="number" id="saveas-height" class="w-24 bg-gray-700 border border-gray-600 rounded-sm px-3 py-2" placeholder="Height" />
                         <span class="text-sm text-gray-500">px</span>
                     </div>
                     <p class="text-xs text-gray-500 mt-1">Leave blank for original size. Set only one to maintain aspect ratio.</p>
                 </div>
-                <div class="flex justify-end gap-2 mt-6">
-                    <button type="button" id="saveas-cancel" class="px-4 py-2 rounded bg-gray-700 hover:bg-gray-600">Cancel</button>
-                    <button type="submit" id="saveas-confirm" class="px-4 py-2 rounded bg-blue-600 hover:bg-blue-500">Save</button>
+                <div class="flex justify-end gap-2">
+                    <button type="button" id="saveas-cancel" class="px-4 py-2 rounded-sm bg-gray-700 hover:bg-gray-600">Cancel</button>
+                    <button type="submit" id="saveas-confirm" class="px-4 py-2 rounded-sm bg-blue-600 hover:bg-blue-500">Save</button>
                 </div>
             </form>
         </dialog>
@@ -510,7 +510,7 @@
             <form method="dialog" class="space-y-4">
                 <div>
                     <label class="block text-sm text-gray-400 mb-1">Filename</label>
-                    <input type="text" id="save-options-filename" class="w-full bg-gray-700 border border-gray-600 rounded px-3 py-2" placeholder="screenshot" />
+                    <input type="text" id="save-options-filename" class="w-full bg-gray-700 border border-gray-600 rounded-sm px-3 py-2" placeholder="screenshot" />
                 </div>
                 <div>
                     <label class="block text-sm text-gray-400 mb-2">Export Format</label>
@@ -527,16 +527,16 @@
                 </div>
                 <div class="border-t border-gray-600 pt-4">
                     <label class="flex items-center gap-3 cursor-pointer">
-                        <input type="checkbox" id="save-options-keep-ssce" class="w-5 h-5 rounded bg-gray-700 border-gray-600 text-blue-600 focus:ring-blue-500" />
+                        <input type="checkbox" id="save-options-keep-ssce" class="w-5 h-5 rounded-sm bg-gray-700 border-gray-600 text-blue-600 focus:ring-blue-500" />
                         <div>
                             <span class="text-sm text-gray-200">Keep .ssce for further editing</span>
                             <p class="text-xs text-gray-500 mt-0.5">Saves both the image and an .ssce file preserving layers</p>
                         </div>
                     </label>
                 </div>
-                <div class="flex justify-end gap-2 mt-6">
-                    <button type="button" id="save-options-cancel" class="px-4 py-2 rounded bg-gray-700 hover:bg-gray-600">Cancel</button>
-                    <button type="submit" id="save-options-confirm" class="px-4 py-2 rounded bg-blue-600 hover:bg-blue-500">Save</button>
+                <div class="flex justify-end gap-2">
+                    <button type="button" id="save-options-cancel" class="px-4 py-2 rounded-sm bg-gray-700 hover:bg-gray-600">Cancel</button>
+                    <button type="submit" id="save-options-confirm" class="px-4 py-2 rounded-sm bg-blue-600 hover:bg-blue-500">Save</button>
                 </div>
             </form>
         </dialog>
@@ -547,22 +547,22 @@
             <form method="dialog" class="space-y-4">
                 <div class="flex gap-4">
                     <label class="flex items-center gap-2 cursor-pointer">
-                        <input type="checkbox" id="resize-add-mode" class="w-4 h-4 rounded bg-gray-700 border-gray-600 text-blue-600 focus:ring-blue-500" />
+                        <input type="checkbox" id="resize-add-mode" class="w-4 h-4 rounded-sm bg-gray-700 border-gray-600 text-blue-600 focus:ring-blue-500" />
                         <span class="text-sm text-gray-300">Add to dimensions</span>
                     </label>
                     <label class="flex items-center gap-2 cursor-pointer">
-                        <input type="checkbox" id="resize-keep-ratio" class="w-4 h-4 rounded bg-gray-700 border-gray-600 text-blue-600 focus:ring-blue-500" />
+                        <input type="checkbox" id="resize-keep-ratio" class="w-4 h-4 rounded-sm bg-gray-700 border-gray-600 text-blue-600 focus:ring-blue-500" />
                         <span class="text-sm text-gray-300">Keep aspect ratio</span>
                     </label>
                 </div>
                 <div class="flex gap-4 items-end">
                     <div>
                         <label class="block text-sm text-gray-400 mb-1">Width</label>
-                        <input type="number" id="resize-width" class="w-24 bg-gray-700 border border-gray-600 rounded px-3 py-2" />
+                        <input type="number" id="resize-width" class="w-24 bg-gray-700 border border-gray-600 rounded-sm px-3 py-2" />
                     </div>
                     <div>
                         <label class="block text-sm text-gray-400 mb-1">Height</label>
-                        <input type="number" id="resize-height" class="w-24 bg-gray-700 border border-gray-600 rounded px-3 py-2" />
+                        <input type="number" id="resize-height" class="w-24 bg-gray-700 border border-gray-600 rounded-sm px-3 py-2" />
                     </div>
                 </div>
                 <div>
@@ -615,9 +615,9 @@
                         </button>
                     </div>
                 </div>
-                <div class="flex justify-end gap-2 mt-6">
-                    <button type="button" id="resize-cancel" class="px-4 py-2 rounded bg-gray-700 hover:bg-gray-600">Cancel</button>
-                    <button type="submit" id="resize-confirm" class="px-4 py-2 rounded bg-blue-600 hover:bg-blue-500">Resize</button>
+                <div class="flex justify-end gap-2">
+                    <button type="button" id="resize-cancel" class="px-4 py-2 rounded-sm bg-gray-700 hover:bg-gray-600">Cancel</button>
+                    <button type="submit" id="resize-confirm" class="px-4 py-2 rounded-sm bg-blue-600 hover:bg-blue-500">Resize</button>
                 </div>
             </form>
         </dialog>
@@ -657,11 +657,11 @@
                     <div class="grid grid-cols-2 gap-4">
                         <div>
                             <label class="block text-xs text-gray-500 mb-1">Top / Bottom</label>
-                            <input type="number" name="paddingVertical" value="10" min="0" max="50" class="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded text-sm" />
+                            <input type="number" name="paddingVertical" value="10" min="0" max="50" class="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-sm text-sm" />
                         </div>
                         <div>
                             <label class="block text-xs text-gray-500 mb-1">Left / Right</label>
-                            <input type="number" name="paddingHorizontal" value="10" min="0" max="50" class="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded text-sm" />
+                            <input type="number" name="paddingHorizontal" value="10" min="0" max="50" class="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-sm text-sm" />
                         </div>
                     </div>
                 </div>
@@ -682,9 +682,9 @@
                         </label>
                     </div>
                 </div>
-                <div class="flex justify-end gap-2 mt-6">
-                    <button type="button" id="print-cancel" class="px-4 py-2 rounded bg-gray-700 hover:bg-gray-600">Cancel</button>
-                    <button type="button" id="print-debug" class="px-4 py-2 rounded bg-blue-600 hover:bg-blue-500">Export to Browser</button>
+                <div class="flex justify-end gap-2">
+                    <button type="button" id="print-cancel" class="px-4 py-2 rounded-sm bg-gray-700 hover:bg-gray-600">Cancel</button>
+                    <button type="button" id="print-debug" class="px-4 py-2 rounded-sm bg-blue-600 hover:bg-blue-500">Export to Browser</button>
                 </div>
             </form>
         </dialog>
@@ -712,8 +712,8 @@
                 <div>
                     <label class="block text-sm text-gray-400 mb-1">Source folder</label>
                     <div class="flex gap-2">
-                        <input type="text" id="bulk-export-source" class="flex-1 px-3 py-2 bg-gray-700 border border-gray-600 rounded text-sm" readonly />
-                        <button type="button" id="bulk-export-browse" class="px-3 py-2 rounded bg-gray-600 hover:bg-gray-500 text-sm">Browse</button>
+                        <input type="text" id="bulk-export-source" class="flex-1 px-3 py-2 bg-gray-700 border border-gray-600 rounded-sm text-sm" readonly />
+                        <button type="button" id="bulk-export-browse" class="px-3 py-2 rounded-sm bg-gray-600 hover:bg-gray-500 text-sm">Browse</button>
                     </div>
                     <p id="bulk-export-file-count" class="text-xs text-gray-500 mt-1"></p>
                 </div>
@@ -739,9 +739,9 @@
                             Custom range
                         </label>
                         <div id="bulk-export-range-inputs" class="hidden ml-6 flex gap-2 items-center text-sm">
-                            <input type="date" id="bulk-export-date-start" class="px-2 py-1 bg-gray-700 border border-gray-600 rounded text-sm" />
+                            <input type="date" id="bulk-export-date-start" class="px-2 py-1 bg-gray-700 border border-gray-600 rounded-sm text-sm" />
                             <span>to</span>
-                            <input type="date" id="bulk-export-end" class="px-2 py-1 bg-gray-700 border border-gray-600 rounded text-sm" />
+                            <input type="date" id="bulk-export-end" class="px-2 py-1 bg-gray-700 border border-gray-600 rounded-sm text-sm" />
                         </div>
                         <label class="flex items-center gap-2 text-sm">
                             <input type="radio" name="bulkDateFilter" value="selected" class="text-blue-500" />
@@ -799,8 +799,8 @@
                 <div id="bulk-export-zip-options">
                     <label class="block text-sm text-gray-400 mb-1">ZIP filename</label>
                     <div class="flex gap-2">
-                        <input type="text" id="bulk-export-zip-name" class="flex-1 px-3 py-2 bg-gray-700 border border-gray-600 rounded text-sm" value="ssce-backup-all.zip" />
-                        <button type="button" id="bulk-export-zip-browse" class="px-3 py-2 rounded bg-gray-600 hover:bg-gray-500 text-sm">Browse</button>
+                        <input type="text" id="bulk-export-zip-name" class="flex-1 px-3 py-2 bg-gray-700 border border-gray-600 rounded-sm text-sm" value="ssce-backup-all.zip" />
+                        <button type="button" id="bulk-export-zip-browse" class="px-3 py-2 rounded-sm bg-gray-600 hover:bg-gray-500 text-sm">Browse</button>
                     </div>
                     <p id="bulk-export-zip-output-path" class="text-xs text-gray-500 mt-1"></p>
                     <label class="flex items-center gap-2 text-sm mt-2">
@@ -813,8 +813,8 @@
                 <div id="bulk-export-folder-options" class="hidden">
                     <label class="block text-sm text-gray-400 mb-1">Output folder</label>
                     <div class="flex gap-2">
-                        <input type="text" id="bulk-export-output-folder" class="flex-1 px-3 py-2 bg-gray-700 border border-gray-600 rounded text-sm" readonly />
-                        <button type="button" id="bulk-export-output-browse" class="px-3 py-2 rounded bg-gray-600 hover:bg-gray-500 text-sm">Browse</button>
+                        <input type="text" id="bulk-export-output-folder" class="flex-1 px-3 py-2 bg-gray-700 border border-gray-600 rounded-sm text-sm" readonly />
+                        <button type="button" id="bulk-export-output-browse" class="px-3 py-2 rounded-sm bg-gray-600 hover:bg-gray-500 text-sm">Browse</button>
                     </div>
                 </div>
 
@@ -827,9 +827,9 @@
                 </div>
 
                 <!-- Buttons -->
-                <div class="flex justify-end gap-2 mt-6">
-                    <button type="button" id="bulk-export-cancel" class="px-4 py-2 rounded bg-gray-700 hover:bg-gray-600">Cancel</button>
-                    <button type="button" id="bulk-export-btn" class="px-4 py-2 rounded bg-blue-600 hover:bg-blue-500">Export</button>
+                <div class="flex justify-end gap-2">
+                    <button type="button" id="bulk-export-cancel" class="px-4 py-2 rounded-sm bg-gray-700 hover:bg-gray-600">Cancel</button>
+                    <button type="button" id="bulk-export-btn" class="px-4 py-2 rounded-sm bg-blue-600 hover:bg-blue-500">Export</button>
                 </div>
             </div>
         </dialog>
@@ -845,7 +845,7 @@
                         <button type="button" class="position-btn" data-position="above">↑ Above</button>
                         <div></div>
                         <button type="button" class="position-btn" data-position="left">← Left</button>
-                        <div class="bg-gray-600 rounded flex items-center justify-center text-xs">Current</div>
+                        <div class="bg-gray-600 rounded-sm flex items-center justify-center text-xs">Current</div>
                         <button type="button" class="position-btn" data-position="right">Right →</button>
                         <div></div>
                         <button type="button" class="position-btn" data-position="below">↓ Below</button>
@@ -853,8 +853,8 @@
                     </div>
                 </div>
                 <p class="text-xs text-gray-500 text-center">Use arrow keys to fine-tune position after placing</p>
-                <div class="flex justify-end gap-2 mt-6">
-                    <button type="button" id="combine-cancel" class="px-4 py-2 rounded bg-gray-700 hover:bg-gray-600">Cancel</button>
+                <div class="flex justify-end gap-2">
+                    <button type="button" id="combine-cancel" class="px-4 py-2 rounded-sm bg-gray-700 hover:bg-gray-600">Cancel</button>
                 </div>
             </form>
         </dialog>
@@ -874,8 +874,8 @@
                 <div id="paste-panel-manual" class="paste-panel">
                     <label class="block text-sm text-gray-400 mb-2">Position (X, Y):</label>
                     <div class="flex items-center gap-2">
-                        <input type="number" id="paste-x" class="w-24 bg-gray-700 border border-gray-600 rounded px-3 py-2" placeholder="X" value="0" />
-                        <input type="number" id="paste-y" class="w-24 bg-gray-700 border border-gray-600 rounded px-3 py-2" placeholder="Y" value="0" />
+                        <input type="number" id="paste-x" class="w-24 bg-gray-700 border border-gray-600 rounded-sm px-3 py-2" placeholder="X" value="0" />
+                        <input type="number" id="paste-y" class="w-24 bg-gray-700 border border-gray-600 rounded-sm px-3 py-2" placeholder="Y" value="0" />
                         <span class="text-sm text-gray-500">px</span>
                     </div>
                     <p class="text-xs text-gray-500 mt-1">Canvas will expand if image falls outside current bounds</p>
@@ -888,7 +888,7 @@
                         <!-- Edge selection -->
                         <div>
                             <label class="block text-xs text-gray-500 mb-1">Edge:</label>
-                            <select id="paste-edge" class="w-full bg-gray-700 border border-gray-600 rounded px-3 py-2">
+                            <select id="paste-edge" class="w-full bg-gray-700 border border-gray-600 rounded-sm px-3 py-2">
                                 <option value="top">Top</option>
                                 <option value="right">Right</option>
                                 <option value="bottom">Bottom</option>
@@ -899,7 +899,7 @@
                         <!-- Alignment selection -->
                         <div id="paste-alignment-container">
                             <label class="block text-xs text-gray-500 mb-1">Alignment:</label>
-                            <select id="paste-alignment" class="w-full bg-gray-700 border border-gray-600 rounded px-3 py-2">
+                            <select id="paste-alignment" class="w-full bg-gray-700 border border-gray-600 rounded-sm px-3 py-2">
                                 <!-- Options populated by JS based on edge selection -->
                             </select>
                         </div>
@@ -910,15 +910,15 @@
                 <!-- Click position panel -->
                 <div id="paste-panel-click" class="paste-panel hidden">
                     <p class="text-sm text-gray-400 mb-2">Right-click on the canvas to set the insertion point for the pasted image.</p>
-                    <div class="bg-gray-700 rounded p-3 text-sm">
+                    <div class="bg-gray-700 rounded-sm p-3 text-sm">
                         <p class="text-gray-300">Selected position: <span id="click-position-display" class="text-blue-400">Not set</span></p>
                     </div>
                     <p class="text-xs text-gray-500 mt-2">The dialog will minimize while you select the position</p>
                 </div>
 
-                <div class="flex justify-end gap-2 mt-6">
-                    <button type="button" id="paste-cancel" class="px-4 py-2 rounded bg-gray-700 hover:bg-gray-600">Cancel</button>
-                    <button type="submit" id="paste-confirm" class="px-4 py-2 rounded bg-blue-600 hover:bg-blue-500">Paste</button>
+                <div class="flex justify-end gap-2">
+                    <button type="button" id="paste-cancel" class="px-4 py-2 rounded-sm bg-gray-700 hover:bg-gray-600">Cancel</button>
+                    <button type="submit" id="paste-confirm" class="px-4 py-2 rounded-sm bg-blue-600 hover:bg-blue-500">Paste</button>
                 </div>
             </form>
         </dialog>
@@ -930,16 +930,16 @@
                 <div class="space-y-2">
                     <label class="block text-sm">Pick a colour:</label>
                     <div class="flex items-center gap-4">
-                        <input type="color" id="colour-picker-input" class="w-24 h-12 rounded cursor-pointer border-2 border-gray-600" value="#FF0000" />
+                        <input type="color" id="colour-picker-input" class="w-24 h-12 rounded-sm cursor-pointer border-2 border-gray-600" value="#FF0000" />
                         <div class="flex-1">
-                            <input type="text" id="colour-hex-input" class="w-full bg-gray-700 border border-gray-600 rounded px-3 py-2 text-sm font-mono" placeholder="#FF0000" maxlength="7" pattern="^#[0-9A-Fa-f]{6}$" />
+                            <input type="text" id="colour-hex-input" class="w-full bg-gray-700 border border-gray-600 rounded-sm px-3 py-2 text-sm font-mono" placeholder="#FF0000" maxlength="7" pattern="^#[0-9A-Fa-f]{6}$" />
                             <p class="text-xs text-gray-400 mt-1">Enter hex colour code (e.g. #FF0000)</p>
                         </div>
                     </div>
                 </div>
 
                 <div class="border-t border-gray-700 pt-4">
-                    <button type="button" id="eyedropper-btn" class="w-full px-4 py-2 rounded bg-gray-700 hover:bg-gray-600 flex items-center justify-center gap-2">
+                    <button type="button" id="eyedropper-btn" class="w-full px-4 py-2 rounded-sm bg-gray-700 hover:bg-gray-600 flex items-center justify-center gap-2">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01" />
                         </svg>
@@ -948,8 +948,8 @@
                 </div>
 
                 <div class="flex justify-end gap-2">
-                    <button type="button" id="colour-picker-cancel" class="px-4 py-2 rounded bg-gray-700 hover:bg-gray-600">Cancel</button>
-                    <button type="submit" id="colour-picker-ok" class="px-4 py-2 rounded bg-blue-600 hover:bg-blue-500">OK</button>
+                    <button type="button" id="colour-picker-cancel" class="px-4 py-2 rounded-sm bg-gray-700 hover:bg-gray-600">Cancel</button>
+                    <button type="submit" id="colour-picker-ok" class="px-4 py-2 rounded-sm bg-blue-600 hover:bg-blue-500">OK</button>
                 </div>
             </form>
         </dialog>
@@ -970,9 +970,9 @@
                 <div class="border-t border-gray-700 pt-4 space-y-2">
                     <label class="block text-sm">Custom Colour:</label>
                     <div class="flex items-center gap-4">
-                        <input type="color" id="shape-fill-picker-input" class="w-24 h-12 rounded cursor-pointer border-2 border-gray-600" value="#FFFFFF" />
+                        <input type="color" id="shape-fill-picker-input" class="w-24 h-12 rounded-sm cursor-pointer border-2 border-gray-600" value="#FFFFFF" />
                         <div class="flex-1">
-                            <input type="text" id="shape-fill-hex-input" class="w-full bg-gray-700 border border-gray-600 rounded px-3 py-2 text-sm font-mono" placeholder="#FFFFFF" maxlength="7" pattern="^#[0-9A-Fa-f]{6}$" />
+                            <input type="text" id="shape-fill-hex-input" class="w-full bg-gray-700 border border-gray-600 rounded-sm px-3 py-2 text-sm font-mono" placeholder="#FFFFFF" maxlength="7" pattern="^#[0-9A-Fa-f]{6}$" />
                             <p class="text-xs text-gray-400 mt-1">Enter hex colour code (e.g. #FFFFFF)</p>
                         </div>
                     </div>
@@ -980,7 +980,7 @@
 
                 <!-- Eyedropper -->
                 <div class="border-t border-gray-700 pt-4">
-                    <button type="button" id="shape-fill-eyedropper-btn" class="w-full px-4 py-2 rounded bg-gray-700 hover:bg-gray-600 flex items-center justify-center gap-2">
+                    <button type="button" id="shape-fill-eyedropper-btn" class="w-full px-4 py-2 rounded-sm bg-gray-700 hover:bg-gray-600 flex items-center justify-center gap-2">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01" />
                         </svg>
@@ -989,8 +989,8 @@
                 </div>
 
                 <div class="flex justify-end gap-2">
-                    <button type="button" id="shape-fill-picker-cancel" class="px-4 py-2 rounded bg-gray-700 hover:bg-gray-600">Cancel</button>
-                    <button type="submit" id="shape-fill-picker-ok" class="px-4 py-2 rounded bg-blue-600 hover:bg-blue-500">OK</button>
+                    <button type="button" id="shape-fill-picker-cancel" class="px-4 py-2 rounded-sm bg-gray-700 hover:bg-gray-600">Cancel</button>
+                    <button type="submit" id="shape-fill-picker-ok" class="px-4 py-2 rounded-sm bg-blue-600 hover:bg-blue-500">OK</button>
                 </div>
             </form>
         </dialog>
@@ -1000,11 +1000,11 @@
             <form method="dialog" class="space-y-3">
                 <div>
                     <label class="block text-sm text-gray-400 mb-1">Step number:</label>
-                    <input type="number" id="steps-reset-number" class="w-full bg-gray-700 border border-gray-600 rounded px-2 py-1 text-center text-lg" min="1" max="9" value="1" />
+                    <input type="number" id="steps-reset-number" class="w-full bg-gray-700 border border-gray-600 rounded-sm px-2 py-1 text-center text-lg" min="1" max="9" value="1" />
                 </div>
                 <div>
                     <label class="block text-sm text-gray-400 mb-1">Current (copy):</label>
-                    <input type="text" id="steps-current-symbol" class="w-full bg-gray-700 border border-gray-600 rounded px-2 py-1 text-center text-2xl" readonly tabindex="-1" />
+                    <input type="text" id="steps-current-symbol" class="w-full bg-gray-700 border border-gray-600 rounded-sm px-2 py-1 text-center text-2xl" readonly tabindex="-1" />
                 </div>
                 <p class="text-xs text-gray-500 text-center">Return to accept, Esc to cancel</p>
             </form>
@@ -1034,14 +1034,14 @@
                 <p id="alert-message" class="text-gray-300 whitespace-pre-wrap"></p>
             </div>
             <div class="flex justify-center mt-6">
-                <button id="alert-ok" class="px-6 py-2 rounded bg-gray-700 hover:bg-gray-600">OK</button>
+                <button id="alert-ok" class="px-6 py-2 rounded-sm bg-gray-700 hover:bg-gray-600">OK</button>
             </div>
         </dialog>
 
         <!-- Generic Confirm Modal (replaces browser confirm()) -->
         <dialog id="dialog-confirm" class="bg-gray-800 text-gray-100 rounded-lg p-6 backdrop:bg-black/50 max-w-md">
             <div class="flex items-start gap-4">
-                <div id="confirm-icon" class="flex-shrink-0 w-10 h-10 rounded-full flex items-center justify-center bg-yellow-500/20 text-yellow-400">
+                <div id="confirm-icon" class="shrink-0 w-10 h-10 rounded-full flex items-center justify-center bg-yellow-500/20 text-yellow-400">
                     <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
                     </svg>
@@ -1052,15 +1052,15 @@
                 </div>
             </div>
             <div id="confirm-buttons" class="flex justify-end gap-2 mt-6">
-                <button id="confirm-cancel" class="px-4 py-2 rounded bg-gray-700 hover:bg-gray-600">Cancel</button>
-                <button id="confirm-ok" class="px-4 py-2 rounded bg-blue-600 hover:bg-blue-500">Confirm</button>
+                <button id="confirm-cancel" class="px-4 py-2 rounded-sm bg-gray-700 hover:bg-gray-600">Cancel</button>
+                <button id="confirm-ok" class="px-4 py-2 rounded-sm bg-blue-600 hover:bg-blue-500">Confirm</button>
             </div>
         </dialog>
 
         <!-- Three-Way Choice Modal (for combine/replace decisions) -->
         <dialog id="dialog-choice" class="bg-gray-800 text-gray-100 rounded-lg p-6 backdrop:bg-black/50 max-w-md">
             <div class="flex items-start gap-4">
-                <div class="flex-shrink-0 w-10 h-10 rounded-full flex items-center justify-center bg-blue-500/20 text-blue-400">
+                <div class="shrink-0 w-10 h-10 rounded-full flex items-center justify-center bg-blue-500/20 text-blue-400">
                     <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                     </svg>
@@ -1082,25 +1082,25 @@
             <form method="dialog" class="space-y-4">
                 <div>
                     <label class="block text-sm text-gray-400 mb-1">Title</label>
-                    <input type="text" id="front-matter-file-title" class="w-full bg-gray-700 border border-gray-600 rounded px-3 py-2" placeholder="e.g., Software Issue 149" />
+                    <input type="text" id="front-matter-file-title" class="w-full bg-gray-700 border border-gray-600 rounded-sm px-3 py-2" placeholder="e.g., Software Issue 149" />
                 </div>
                 <div>
                     <label class="block text-sm text-gray-400 mb-1">Summary</label>
-                    <textarea id="front-matter-summary" rows="3" class="w-full bg-gray-700 border border-gray-600 rounded px-3 py-2 resize-none" placeholder="Brief description of the screenshot"></textarea>
+                    <textarea id="front-matter-summary" rows="3" class="w-full bg-gray-700 border border-gray-600 rounded-sm px-3 py-2 resize-none" placeholder="Brief description of the screenshot"></textarea>
                 </div>
                 <div class="flex gap-4">
                     <div class="flex-1">
                         <label class="block text-sm text-gray-400 mb-1">Initials</label>
-                        <input type="text" id="front-matter-initials" maxlength="4" class="w-20 bg-gray-700 border border-gray-600 rounded px-3 py-2 uppercase" placeholder="ABC" />
+                        <input type="text" id="front-matter-initials" maxlength="4" class="w-20 bg-gray-700 border border-gray-600 rounded-sm px-3 py-2 uppercase" placeholder="ABC" />
                     </div>
                     <div class="flex-1">
                         <label class="block text-sm text-gray-400 mb-1">Date</label>
-                        <input type="text" id="front-matter-date" class="w-full bg-gray-700 border border-gray-600 rounded px-3 py-2 text-gray-400" readonly />
+                        <input type="text" id="front-matter-date" class="w-full bg-gray-700 border border-gray-600 rounded-sm px-3 py-2 text-gray-400" readonly />
                     </div>
                 </div>
-                <div class="flex justify-end gap-2 mt-6">
-                    <button type="button" id="front-matter-cancel" class="px-4 py-2 rounded bg-gray-700 hover:bg-gray-600">Cancel</button>
-                    <button type="submit" id="front-matter-confirm" class="px-4 py-2 rounded bg-blue-600 hover:bg-blue-500">OK</button>
+                <div class="flex justify-end gap-2">
+                    <button type="button" id="front-matter-cancel" class="px-4 py-2 rounded-sm bg-gray-700 hover:bg-gray-600">Cancel</button>
+                    <button type="submit" id="front-matter-confirm" class="px-4 py-2 rounded-sm bg-blue-600 hover:bg-blue-500">OK</button>
                 </div>
             </form>
         </dialog>
@@ -1109,7 +1109,7 @@
         <dialog id="dialog-view-snapshots" class="bg-gray-800 text-gray-100 rounded-lg p-6 backdrop:bg-black/50 min-w-[600px] max-w-[90vw]">
             <div class="flex items-center justify-between mb-4">
                 <h2 class="text-lg font-semibold">View Snapshots</h2>
-                <button type="button" id="view-snapshots-close" class="p-1 rounded hover:bg-gray-700" title="Close (Escape)">
+                <button type="button" id="view-snapshots-close" class="p-1 rounded-sm hover:bg-gray-700" title="Close (Escape)">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
                     </svg>
@@ -1204,8 +1204,8 @@
             </div>
 
             <div class="flex justify-between items-center mt-4 pt-4 border-t border-gray-600">
-                <button id="recent-files-clear" class="px-3 py-1.5 text-sm text-gray-400 hover:text-red-400 hover:bg-gray-700 rounded">Clear History</button>
-                <button id="recent-files-cancel" class="px-4 py-2 bg-gray-600 hover:bg-gray-500 rounded">Close</button>
+                <button id="recent-files-clear" class="px-3 py-1.5 text-sm text-gray-400 hover:text-red-400 hover:bg-gray-700 rounded-sm">Clear History</button>
+                <button id="recent-files-cancel" class="px-4 py-2 bg-gray-600 hover:bg-gray-500 rounded-sm">Close</button>
             </div>
         </dialog>
 
@@ -1224,21 +1224,21 @@
             <div class="flex flex-wrap gap-4 mb-4">
                 <div class="flex-1 min-w-[200px]">
                     <label class="block text-xs text-gray-400 mb-1">Search</label>
-                    <input type="text" id="search-library-query" class="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded text-sm focus:outline-none focus:border-blue-500" placeholder="Search by filename, title, keywords..." />
+                    <input type="text" id="search-library-query" class="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-sm text-sm focus:outline-hidden focus:border-blue-500" placeholder="Search by filename, title, keywords..." />
                 </div>
                 <div>
                     <label class="block text-xs text-gray-400 mb-1">From Date</label>
-                    <input type="text" id="search-library-from" placeholder="e.g. 1/15/2026" class="w-32 px-3 py-2 bg-gray-700 border border-gray-600 rounded text-sm focus:outline-none focus:border-blue-500" />
+                    <input type="text" id="search-library-from" placeholder="e.g. 1/15/2026" class="w-32 px-3 py-2 bg-gray-700 border border-gray-600 rounded-sm text-sm focus:outline-hidden focus:border-blue-500" />
                 </div>
                 <div>
                     <label class="block text-xs text-gray-400 mb-1">To Date</label>
-                    <input type="text" id="search-library-to" placeholder="e.g. 1/31/2026" class="w-32 px-3 py-2 bg-gray-700 border border-gray-600 rounded text-sm focus:outline-none focus:border-blue-500" />
+                    <input type="text" id="search-library-to" placeholder="e.g. 1/31/2026" class="w-32 px-3 py-2 bg-gray-700 border border-gray-600 rounded-sm text-sm focus:outline-hidden focus:border-blue-500" />
                 </div>
                 <div class="flex items-end">
-                    <button id="search-library-btn" class="px-4 py-2 bg-blue-600 hover:bg-blue-500 rounded text-sm font-medium">Search</button>
+                    <button id="search-library-btn" class="px-4 py-2 bg-blue-600 hover:bg-blue-500 rounded-sm text-sm font-medium">Search</button>
                 </div>
                 <div class="flex items-end">
-                    <button id="search-library-clear" class="px-4 py-2 bg-gray-600 hover:bg-gray-500 rounded text-sm">Clear</button>
+                    <button id="search-library-clear" class="px-4 py-2 bg-gray-600 hover:bg-gray-500 rounded-sm text-sm">Clear</button>
                 </div>
             </div>
 
@@ -1257,7 +1257,7 @@
             </div>
 
             <div class="flex justify-end items-center mt-4 pt-4 border-t border-gray-600">
-                <button id="search-library-cancel" class="px-4 py-2 bg-gray-600 hover:bg-gray-500 rounded">Close</button>
+                <button id="search-library-cancel" class="px-4 py-2 bg-gray-600 hover:bg-gray-500 rounded-sm">Close</button>
             </div>
         </dialog>
 
@@ -1271,15 +1271,15 @@
             </div>
 
             <div class="relative">
-                <textarea id="settings-json-editor" class="w-full h-96 bg-gray-900 border border-gray-600 rounded px-3 py-2 font-mono text-sm text-gray-200 resize-none" spellcheck="false" placeholder="Loading configuration..."></textarea>
-                <div id="settings-error" class="hidden absolute bottom-2 left-2 right-2 bg-red-900/90 text-red-200 text-sm px-3 py-2 rounded"></div>
+                <textarea id="settings-json-editor" class="w-full h-96 bg-gray-900 border border-gray-600 rounded-sm px-3 py-2 font-mono text-sm text-gray-200 resize-none" spellcheck="false" placeholder="Loading configuration..."></textarea>
+                <div id="settings-error" class="hidden absolute bottom-2 left-2 right-2 bg-red-900/90 text-red-200 text-sm px-3 py-2 rounded-sm"></div>
             </div>
 
             <div class="flex justify-between items-center mt-4">
-                <button type="button" id="settings-reset" class="px-4 py-2 rounded bg-gray-700 hover:bg-gray-600 text-sm">Reset to Defaults</button>
+                <button type="button" id="settings-reset" class="px-4 py-2 rounded-sm bg-gray-700 hover:bg-gray-600 text-sm">Reset to Defaults</button>
                 <div class="flex gap-2">
-                    <button type="button" id="settings-cancel" class="px-4 py-2 rounded bg-gray-700 hover:bg-gray-600">Cancel</button>
-                    <button type="button" id="settings-save" class="px-4 py-2 rounded bg-blue-600 hover:bg-blue-500">Save & Restart</button>
+                    <button type="button" id="settings-cancel" class="px-4 py-2 rounded-sm bg-gray-700 hover:bg-gray-600">Cancel</button>
+                    <button type="button" id="settings-save" class="px-4 py-2 rounded-sm bg-blue-600 hover:bg-blue-500">Save & Restart</button>
                 </div>
             </div>
         </dialog>
@@ -1287,10 +1287,10 @@
         <!-- About Dialog -->
         <dialog id="dialog-about" class="bg-gray-800 text-gray-100 rounded-lg p-6 backdrop:bg-black/50 min-w-[400px] max-w-[500px]">
             <h2 class="text-lg font-semibold mb-4">About SSCE2</h2>
-            <pre id="about-content" class="text-sm text-gray-300 font-mono whitespace-pre-wrap bg-gray-900 rounded p-4 mb-4 max-h-[400px] overflow-y-auto"></pre>
+            <pre id="about-content" class="text-sm text-gray-300 font-mono whitespace-pre-wrap bg-gray-900 rounded-sm p-4 mb-4 max-h-[400px] overflow-y-auto"></pre>
             <div class="flex justify-end gap-2">
-                <button data-action="copy" class="px-4 py-2 rounded bg-gray-600 hover:bg-gray-500">Copy to Clipboard</button>
-                <button data-action="close" class="px-4 py-2 rounded bg-blue-600 hover:bg-blue-500">OK</button>
+                <button data-action="copy" class="px-4 py-2 rounded-sm bg-gray-600 hover:bg-gray-500">Copy to Clipboard</button>
+                <button data-action="close" class="px-4 py-2 rounded-sm bg-blue-600 hover:bg-blue-500">OK</button>
             </div>
         </dialog>
 
@@ -1320,7 +1320,7 @@
                 </svg>
                 <span id="dimensions">0 × 0</span>
             </div>
-            <button id="zoom-toggle-btn" class="flex items-center gap-2 px-3 py-1 rounded bg-gray-700 hover:bg-gray-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-gray-700 hidden" title="Toggle zoom to fit">
+            <button id="zoom-toggle-btn" class="flex items-center gap-2 px-3 py-1 rounded-sm bg-gray-700 hover:bg-gray-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-gray-700 hidden" title="Toggle zoom to fit">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v6m3-3H7" />
                 </svg>

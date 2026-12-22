@@ -1,0 +1,36 @@
+/* Tailwind's settings. "bun run css" builds this into src/vendor/tailwind.css. */
+
+/* Tailwind is normally imported in cascade layers. A stylesheet without layers, such as app.css,
+   would then always win over Tailwind's classes, so the parts are imported here without layers. */
+@import "tailwindcss/theme.css";
+@import "tailwindcss/preflight.css";
+@import "tailwindcss/utilities.css" source(none);
+
+@source "./src/*.html";
+@source "./src/js/**/*.js";
+@source "./src/css/app.css"; /* For the theme colours it uses */
+
+@theme {
+  /* Use the desktop's own font, as Tailwind 3 did */
+  --font-sans: ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+}
+
+/* Defaults from Tailwind 3 that SSCE2 relies on */
+*,
+::before,
+::after,
+::backdrop,
+::file-selector-button {
+  border-color: var(--color-gray-200);
+}
+/* :where() lets a cursor class still win */
+:where(button, [role="button"]):where(:not(:disabled)) {
+  cursor: pointer;
+}
+dialog {
+  margin: auto;
+}
+input::placeholder,
+textarea::placeholder {
+  color: var(--color-gray-400);
+}

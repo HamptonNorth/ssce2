@@ -222,7 +222,7 @@ export function createColourPicker(options = {}) {
           .map(
             (colour) => `
           <button type="button"
-                  class="colour-swatch w-6 h-6 rounded border-2 border-gray-600 hover:border-gray-400 transition-colors"
+                  class="colour-swatch w-6 h-6 rounded-sm border-2 border-gray-600 hover:border-gray-400 transition-colors"
                   data-colour="${colour}"
                   style="background-color: ${colour}"
                   title="${colour}">
@@ -237,7 +237,7 @@ export function createColourPicker(options = {}) {
           .map(
             (colour) => `
           <button type="button"
-                  class="colour-swatch w-6 h-6 rounded border-2 border-gray-600 hover:border-gray-400 transition-colors"
+                  class="colour-swatch w-6 h-6 rounded-sm border-2 border-gray-600 hover:border-gray-400 transition-colors"
                   data-colour="${colour}"
                   style="background-color: ${colour}"
                   title="${colour}">
@@ -249,7 +249,7 @@ export function createColourPicker(options = {}) {
           allowTransparent
             ? `
           <button type="button"
-                  class="colour-swatch colour-transparent w-6 h-6 rounded border-2 border-gray-600 hover:border-gray-400 transition-colors"
+                  class="colour-swatch colour-transparent w-6 h-6 rounded-sm border-2 border-gray-600 hover:border-gray-400 transition-colors"
                   data-colour="transparent"
                   style="background-image: linear-gradient(45deg, #ccc 25%, transparent 25%),
                          linear-gradient(-45deg, #ccc 25%, transparent 25%),
@@ -268,7 +268,7 @@ export function createColourPicker(options = {}) {
           lastCustomColour
             ? `
           <button type="button"
-                  class="colour-swatch colour-last-custom w-6 h-6 rounded border-2 border-gray-600 hover:border-gray-400 transition-colors"
+                  class="colour-swatch colour-last-custom w-6 h-6 rounded-sm border-2 border-gray-600 hover:border-gray-400 transition-colors"
                   data-colour="${lastCustomColour}"
                   style="background-color: ${lastCustomColour}"
                   title="Last custom: ${lastCustomColour}">
@@ -280,7 +280,7 @@ export function createColourPicker(options = {}) {
           allowCustom
             ? `
           <button type="button"
-                  class="colour-swatch colour-custom w-6 h-6 rounded border-2 border-gray-600 hover:border-gray-400 transition-colors"
+                  class="colour-swatch colour-custom w-6 h-6 rounded-sm border-2 border-gray-600 hover:border-gray-400 transition-colors"
                   data-action="custom"
                   style="background: linear-gradient(135deg, red, yellow, green, cyan, blue, magenta, red)"
                   title="Custom colour">
@@ -292,7 +292,7 @@ export function createColourPicker(options = {}) {
           allowEyedropper
             ? `
           <button type="button"
-                  class="colour-swatch colour-eyedropper w-6 h-6 rounded border-2 border-gray-600 hover:border-gray-400 transition-colors flex items-center justify-center bg-gray-700"
+                  class="colour-swatch colour-eyedropper w-6 h-6 rounded-sm border-2 border-gray-600 hover:border-gray-400 transition-colors flex items-center justify-center bg-gray-700"
                   data-action="eyedropper"
                   title="Eyedropper - pick colour from screen">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -309,28 +309,28 @@ export function createColourPicker(options = {}) {
       allowCustom
         ? `
     <!-- Custom colour input panel (hidden by default) -->
-    <div class="custom-colour-panel hidden mt-2 p-2 bg-gray-700 rounded border border-gray-600">
+    <div class="custom-colour-panel hidden mt-2 p-2 bg-gray-700 rounded-sm border border-gray-600">
       <!-- Hex input row -->
       <div class="flex items-center gap-2 mb-2">
-        <input type="color" class="colour-input-native w-8 h-8 rounded cursor-pointer border-0 p-0" value="${currentColour}">
-        <input type="text" class="colour-input-hex flex-1 bg-gray-600 border border-gray-500 rounded px-2 py-1 text-sm font-mono"
+        <input type="color" class="colour-input-native w-8 h-8 rounded-sm cursor-pointer border-0 p-0" value="${currentColour}">
+        <input type="text" class="colour-input-hex flex-1 bg-gray-600 border border-gray-500 rounded-sm px-2 py-1 text-sm font-mono"
                value="${currentColour}" placeholder="#FF0000" maxlength="7">
-        <button type="button" class="colour-input-apply px-2 py-1 bg-blue-600 hover:bg-blue-500 rounded text-sm">OK</button>
+        <button type="button" class="colour-input-apply px-2 py-1 bg-blue-600 hover:bg-blue-500 rounded-sm text-sm">OK</button>
       </div>
       <!-- Named colours dropdown - opens upward to avoid overflow -->
       <div class="relative">
-        <button type="button" class="named-colours-btn w-full flex items-center justify-between px-2 py-1 bg-gray-600 border border-gray-500 rounded text-sm hover:bg-gray-550">
+        <button type="button" class="named-colours-btn w-full flex items-center justify-between px-2 py-1 bg-gray-600 border border-gray-500 rounded-sm text-sm hover:bg-gray-550">
           <span class="named-colours-label">Named colours...</span>
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7" />
           </svg>
         </button>
-        <div class="named-colours-dropdown hidden absolute left-0 right-0 bottom-full mb-1 bg-gray-700 border border-gray-600 rounded shadow-lg z-50 max-h-48 overflow-y-auto">
+        <div class="named-colours-dropdown hidden absolute left-0 right-0 bottom-full mb-1 bg-gray-700 border border-gray-600 rounded-sm shadow-lg z-50 max-h-48 overflow-y-auto">
           ${CSS_NAMED_COLOURS.map(
             (c) => `
             <button type="button" class="named-colour-option w-full flex items-center gap-2 px-2 py-1 hover:bg-gray-600 text-left text-sm"
                     data-colour="${c.hex}" data-name="${c.name}">
-              <span class="w-4 h-4 rounded border border-gray-500 flex-shrink-0" style="background-color: ${c.hex}"></span>
+              <span class="w-4 h-4 rounded-sm border border-gray-500 shrink-0" style="background-color: ${c.hex}"></span>
               <span class="truncate">${c.name}</span>
             </button>
           `,
@@ -494,7 +494,7 @@ export function createColourPicker(options = {}) {
         // Create the swatch if it doesn't exist
         lastSwatch = document.createElement("button");
         lastSwatch.type = "button";
-        lastSwatch.className = "colour-swatch colour-last-custom w-6 h-6 rounded border-2 border-gray-600 hover:border-gray-400 transition-colors";
+        lastSwatch.className = "colour-swatch colour-last-custom w-6 h-6 rounded-sm border-2 border-gray-600 hover:border-gray-400 transition-colors";
         lastSwatch.addEventListener("click", handleSwatchClick);
 
         // Insert after the gap

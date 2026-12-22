@@ -127,13 +127,13 @@ export function showConfirmModal(title, message, options = {}) {
       info: { bg: "bg-blue-500/20", text: "text-blue-400" },
     };
     const style = iconStyles[type] || iconStyles.warning;
-    iconEl.className = `flex-shrink-0 w-10 h-10 rounded-full flex items-center justify-center ${style.bg} ${style.text}`;
+    iconEl.className = `shrink-0 w-10 h-10 rounded-full flex items-center justify-center ${style.bg} ${style.text}`;
 
     // Set confirm button style
     if (danger) {
-      okBtn.className = "px-4 py-2 rounded bg-red-600 hover:bg-red-500";
+      okBtn.className = "px-4 py-2 rounded-sm bg-red-600 hover:bg-red-500";
     } else {
-      okBtn.className = "px-4 py-2 rounded bg-blue-600 hover:bg-blue-500";
+      okBtn.className = "px-4 py-2 rounded-sm bg-blue-600 hover:bg-blue-500";
     }
 
     // Cleanup function
@@ -218,12 +218,12 @@ export function showChoiceModal(title, message, choices) {
 
       // Style based on primary/danger flags
       if (choice.danger) {
-        btn.className = "w-full px-4 py-2 rounded bg-red-600 hover:bg-red-500 text-white";
+        btn.className = "w-full px-4 py-2 rounded-sm bg-red-600 hover:bg-red-500 text-white";
       } else if (choice.primary) {
-        btn.className = "w-full px-4 py-2 rounded bg-blue-600 hover:bg-blue-500 text-white";
+        btn.className = "w-full px-4 py-2 rounded-sm bg-blue-600 hover:bg-blue-500 text-white";
         primaryBtn = btn;
       } else {
-        btn.className = "w-full px-4 py-2 rounded bg-gray-700 hover:bg-gray-600";
+        btn.className = "w-full px-4 py-2 rounded-sm bg-gray-700 hover:bg-gray-600";
       }
 
       // Track first button as fallback for focus
@@ -245,7 +245,7 @@ export function showChoiceModal(title, message, choices) {
     // Add cancel button
     const cancelBtn = document.createElement("button");
     cancelBtn.textContent = "Cancel";
-    cancelBtn.className = "w-full px-4 py-2 rounded bg-gray-700 hover:bg-gray-600 mt-2";
+    cancelBtn.className = "w-full px-4 py-2 rounded-sm bg-gray-700 hover:bg-gray-600 mt-2";
     const cancelHandler = () => {
       dialog.close();
       cleanup();

@@ -17,7 +17,7 @@ async function drawLine(page) {
 test("starts empty, styled, with no errors or internet access", async ({ page, launch }) => {
   await launch();
   await expect(page.locator("#main-canvas")).toBeVisible();
-  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(17, 24, 39)");
+  await expect(page.locator("body")).toHaveCSS("background-color", "oklch(0.21 0.034 264.665)");
   await expect(page.locator("#dialog-print")).toBeHidden();
   await expect(page.locator("#app-version")).toHaveText(/^(v2\.|Built: )/);
 });

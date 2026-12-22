@@ -31,6 +31,11 @@ SSCE2 is forked from ssce-tauri at commit `d1519eb`, replacing Tauri with a Bun 
 - Fixed: the Help page's print preview was saved to the wrong folder
 - Fixed: the footer showed v1.0.1 when there was no build time
 
+### Tailwind CSS 4
+- Upgraded from 3.4.17 to 4.3.5; `tailwind.css` replaces `tailwind.config.js`
+- Classes renamed to match (for example `rounded` is now `rounded-sm`), and the layout is unchanged
+- Colours are Tailwind 4's, so blues, reds and yellows are slightly stronger; `app.css` now uses them by name
+
 ---
 
 *Everything below is the history of the Tauri version.*

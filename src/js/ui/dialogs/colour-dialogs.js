@@ -149,7 +149,7 @@ export function showShapeFillPickerDialog() {
     const name = colourNames[index] || `Colour ${index + 1}`;
     const swatch = document.createElement("button");
     swatch.type = "button";
-    swatch.className = "w-12 h-12 rounded border-2 border-gray-600 hover:border-blue-400 transition-colors";
+    swatch.className = "w-12 h-12 rounded-sm border-2 border-gray-600 hover:border-blue-400 transition-colors";
     swatch.style.backgroundColor = hex;
     swatch.title = name;
     swatch.addEventListener("click", () => {
@@ -162,7 +162,7 @@ export function showShapeFillPickerDialog() {
   if (state.lastCustomColour) {
     const customSwatch = document.createElement("button");
     customSwatch.type = "button";
-    customSwatch.className = "w-12 h-12 rounded border-2 border-gray-600 hover:border-blue-400 transition-colors";
+    customSwatch.className = "w-12 h-12 rounded-sm border-2 border-gray-600 hover:border-blue-400 transition-colors";
     customSwatch.style.backgroundColor = state.lastCustomColour;
     customSwatch.title = "Last Custom Colour";
     customSwatch.addEventListener("click", () => {
@@ -174,7 +174,7 @@ export function showShapeFillPickerDialog() {
   // Add transparent swatch (checkerboard pattern)
   const transparentSwatch = document.createElement("button");
   transparentSwatch.type = "button";
-  transparentSwatch.className = "w-12 h-12 rounded border-2 border-gray-600 hover:border-blue-400 transition-colors";
+  transparentSwatch.className = "w-12 h-12 rounded-sm border-2 border-gray-600 hover:border-blue-400 transition-colors";
   transparentSwatch.style.background = "transparent";
   transparentSwatch.style.backgroundImage = "linear-gradient(45deg, #555 25%, transparent 25%), linear-gradient(-45deg, #555 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #555 75%), linear-gradient(-45deg, transparent 75%, #555 75%)";
   transparentSwatch.style.backgroundSize = "8px 8px";

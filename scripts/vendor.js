@@ -3,17 +3,15 @@
 //   bun run vendor   after changing the version of a library
 import { join } from "node:path";
 import postcss from "postcss";
-import tailwind from "tailwindcss";
-import config from "../tailwind.config.js";
+import tailwind from "@tailwindcss/postcss";
 
 const ROOT = join(import.meta.dir, "..");
 const VENDOR = join(ROOT, "src/vendor");
 
 /** Tailwind CSS for the classes used in src */
 export async function buildCss() {
-  const content = config.content.map((glob) => join(ROOT, glob));
-  const input = "@tailwind base; @tailwind components; @tailwind utilities;";
-  return (await postcss([tailwind({ ...config, content })]).process(input, { from: undefined })).css;
+  const from = join(ROOT, "tailwind.css");
+  return (await postcss([tailwind({ optimize: false })]).process(await Bun.file(from).text(), { from })).css;
 }
 
 async function buildLibraries() {

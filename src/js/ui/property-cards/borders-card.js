@@ -71,7 +71,7 @@ export class BordersCard extends BasePropertyCard {
           <input type="range" id="borders-width-h" min="0" max="150" value="${this.borderWidthH}"
                  class="w-24 h-2 bg-gray-600 rounded-lg appearance-none cursor-pointer">
           <input type="number" id="borders-width-h-input" min="0" max="150" value="${this.borderWidthH}"
-                 class="w-12 h-6 text-xs text-center bg-gray-700 border border-gray-600 rounded text-gray-300">
+                 class="w-12 h-6 text-xs text-center bg-gray-700 border border-gray-600 rounded-sm text-gray-300">
           <span class="text-xs text-gray-400">px</span>
         </div>
         <div class="flex items-center gap-2">
@@ -79,12 +79,12 @@ export class BordersCard extends BasePropertyCard {
           <input type="range" id="borders-width-v" min="0" max="150" value="${this.borderWidthV}"
                  class="w-24 h-2 bg-gray-600 rounded-lg appearance-none cursor-pointer">
           <input type="number" id="borders-width-v-input" min="0" max="150" value="${this.borderWidthV}"
-                 class="w-12 h-6 text-xs text-center bg-gray-700 border border-gray-600 rounded text-gray-300">
+                 class="w-12 h-6 text-xs text-center bg-gray-700 border border-gray-600 rounded-sm text-gray-300">
           <span class="text-xs text-gray-400">px</span>
         </div>
         <label class="flex items-center gap-2 text-xs text-gray-400 cursor-pointer mt-1">
           <input type="checkbox" id="borders-sync" ${this.syncWidths ? "checked" : ""}
-                 class="rounded border-gray-600 bg-gray-700 text-blue-500 w-3 h-3">
+                 class="rounded-sm border-gray-600 bg-gray-700 text-blue-500 w-3 h-3">
           <span>Sync</span>
         </label>
       </div>
@@ -130,7 +130,7 @@ export class BordersCard extends BasePropertyCard {
     dimsSection.className = "flex flex-col gap-1";
     dimsSection.innerHTML = `
       <div class="text-xs text-gray-400">Result</div>
-      <div id="borders-dimensions" class="text-xs text-gray-300 py-1 px-2 bg-gray-600 rounded">
+      <div id="borders-dimensions" class="text-xs text-gray-300 py-1 px-2 bg-gray-600 rounded-sm">
         <!-- Updated dynamically -->
       </div>
     `;
@@ -140,10 +140,10 @@ export class BordersCard extends BasePropertyCard {
     const buttonsSection = document.createElement("div");
     buttonsSection.className = "flex gap-2";
     buttonsSection.innerHTML = `
-      <button id="borders-apply" class="px-3 py-1 bg-blue-600 hover:bg-blue-500 rounded text-sm font-medium">
+      <button id="borders-apply" class="px-3 py-1 bg-blue-600 hover:bg-blue-500 rounded-sm text-sm font-medium">
         Apply
       </button>
-      <button id="borders-cancel" class="px-3 py-1 bg-gray-600 hover:bg-gray-500 rounded text-sm">
+      <button id="borders-cancel" class="px-3 py-1 bg-gray-600 hover:bg-gray-500 rounded-sm text-sm">
         Cancel
       </button>
     `;

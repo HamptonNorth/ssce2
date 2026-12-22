@@ -114,12 +114,12 @@ export class FadeEdgesTool {
         <div class="text-sm font-medium text-gray-200 pb-2 text-center border-b border-gray-600" data-drag-handle>Fade Edges</div>
         <div class="mt-3 mb-3">
           <div class="flex flex-col items-center gap-1">
-            <button id="fade-edge-top" class="px-3 py-1 text-xs rounded bg-gray-700 hover:bg-gray-600 text-gray-300 border border-gray-600 transition-colors">Top</button>
+            <button id="fade-edge-top" class="px-3 py-1 text-xs rounded-sm bg-gray-700 hover:bg-gray-600 text-gray-300 border border-gray-600 transition-colors">Top</button>
             <div class="flex gap-8">
-              <button id="fade-edge-left" class="px-3 py-1 text-xs rounded bg-gray-700 hover:bg-gray-600 text-gray-300 border border-gray-600 transition-colors">Left</button>
-              <button id="fade-edge-right" class="px-3 py-1 text-xs rounded bg-gray-700 hover:bg-gray-600 text-gray-300 border border-gray-600 transition-colors">Right</button>
+              <button id="fade-edge-left" class="px-3 py-1 text-xs rounded-sm bg-gray-700 hover:bg-gray-600 text-gray-300 border border-gray-600 transition-colors">Left</button>
+              <button id="fade-edge-right" class="px-3 py-1 text-xs rounded-sm bg-gray-700 hover:bg-gray-600 text-gray-300 border border-gray-600 transition-colors">Right</button>
             </div>
-            <button id="fade-edge-bottom" class="px-3 py-1 text-xs rounded bg-gray-700 hover:bg-gray-600 text-gray-300 border border-gray-600 transition-colors">Bottom</button>
+            <button id="fade-edge-bottom" class="px-3 py-1 text-xs rounded-sm bg-gray-700 hover:bg-gray-600 text-gray-300 border border-gray-600 transition-colors">Bottom</button>
           </div>
         </div>
         <div id="fade-edges-warning" class="hidden text-xs text-red-400 mb-2">

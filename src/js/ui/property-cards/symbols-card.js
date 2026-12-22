@@ -83,7 +83,7 @@ export class SymbolsCard extends BasePropertyCard {
       symbols.forEach((symbol) => {
         const button = document.createElement("button");
         button.type = "button";
-        button.className = "w-9 h-9 text-xl rounded bg-gray-600 hover:bg-gray-500 transition-colors flex items-center justify-center";
+        button.className = "w-9 h-9 text-xl rounded-sm bg-gray-600 hover:bg-gray-500 transition-colors flex items-center justify-center";
         button.textContent = symbol;
         button.title = symbol;
 

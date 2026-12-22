@@ -165,7 +165,7 @@ export function showSymbolPickerDialog() {
   symbols.forEach((symbol) => {
     const button = document.createElement("button");
     button.type = "button";
-    button.className = "w-16 h-16 text-3xl rounded bg-gray-700 hover:bg-gray-600 transition-colors flex items-center justify-center";
+    button.className = "w-16 h-16 text-3xl rounded-sm bg-gray-700 hover:bg-gray-600 transition-colors flex items-center justify-center";
     button.textContent = symbol;
     button.addEventListener("click", () => {
       // Set the symbol on the tool

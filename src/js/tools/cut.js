@@ -131,7 +131,7 @@ export class CutTool {
       panel.innerHTML = `
         <div class="text-sm font-medium text-gray-200 pb-2 text-center border-b border-gray-600" data-drag-handle>Cut Tool</div>
         <label class="flex items-center gap-2 cursor-pointer mt-2 mb-2">
-          <input type="checkbox" id="cut-fade" class="w-4 h-4 rounded bg-gray-700 border-gray-600 text-blue-600 focus:ring-blue-500" />
+          <input type="checkbox" id="cut-fade" class="w-4 h-4 rounded-sm bg-gray-700 border-gray-600 text-blue-600 focus:ring-blue-500" />
           <span class="text-sm text-gray-300">Fade join</span>
         </label>
         <div id="cut-fade-options" class="hidden mb-2">

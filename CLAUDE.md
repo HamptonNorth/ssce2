@@ -4,7 +4,7 @@
 
 SSCE2 (Simple Screen Capture Editor) annotates screenshots. It is a fork of `../ssce-tauri` that replaces the Tauri/Rust backend with a single Bun 1.5 executable: a local server plus a Chromium app window.
 
-- **Frontend**: vanilla JavaScript (ES6 modules, no bundler), HTML5 Canvas, Tailwind CSS 3
+- **Frontend**: vanilla JavaScript (ES6 modules, no bundler), HTML5 Canvas, Tailwind CSS 4 (settings in `tailwind.css`)
 - **Backend**: Bun 1.5 (JavaScript)
 - **Platforms**: Linux first (KDE Wayland is the main machine), then Windows and macOS
 

@@ -44,7 +44,7 @@ export function createButtonGroup(options = {}) {
         .map(
           (btn) => `
         <button type="button"
-                class="button-group-btn ${sizeClasses[size]} rounded border border-gray-600 hover:border-gray-400 transition-colors ${btn.value === currentValue ? "bg-blue-600 border-blue-500 text-white" : "bg-gray-700 text-gray-300"}"
+                class="button-group-btn ${sizeClasses[size]} rounded-sm border border-gray-600 hover:border-gray-400 transition-colors ${btn.value === currentValue ? "bg-blue-600 border-blue-500 text-white" : "bg-gray-700 text-gray-300"}"
                 data-value="${btn.value}"
                 ${btn.title ? `title="${btn.title}"` : ""}>
           ${btn.icon ? `<span class="button-icon">${btn.icon}</span>` : ""}
