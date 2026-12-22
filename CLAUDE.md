@@ -69,7 +69,3 @@ tests/unit, tests/e2e
 ## Known bug to fix
 
 `checkRecoveryFiles` in `src/js/app.js` passes `mtime` straight to `new Date()`. The Rust command returned seconds, so the recovery prompt shows January 1970. Return milliseconds from the new command.
-
-## Older documents
-
-`CHEAT_SHEET.md`, `MIGRATION_TO_TAURI.md`, `CI-CD-GITHUB_ACTIONS.md`, `ICON_SPECS.md`, `Plan-1-3-0.md`, `COMMIT_MESSAGE.txt` and `generate-tray-icons.sh` describe the Tauri version. Do not follow them.
