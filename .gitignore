@@ -1,14 +1,11 @@
-# Rust / Cargo
-/src-tauri/target/
-**/*.rs.bk
-Cargo.lock
-
 # Dependencies
 node_modules/
 
 # Build outputs
-/src-tauri/target/
 /dist/
+
+# Build-time generated files
+src/config/build-time.txt
 
 # IDE
 .idea/
@@ -23,14 +20,6 @@ Thumbs.db
 
 # Logs
 *.log
-npm-debug.log*
-
-# Tauri
-/src-tauri/WixTools/
-/src-tauri/*.pdb
 
 # Environment (user-specific settings)
 .env
-
-# Build-time generated files
-src/config/build-time.txt
