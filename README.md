@@ -1,16 +1,8 @@
-# SSCE Desktop - Simple Screen Capture Editor
+# SSCE2 - Simple Screen Capture Editor
 
-A lightweight screen capture editor built as a native desktop application using Tauri. This is the desktop version of SSCE, providing the same powerful annotation tools with native file dialogs and no server required.
+A lightweight editor for annotating screenshots. SSCE2 is a single executable built with Bun: a small local server that opens the editor in a Chromium app window (no tabs or address bar).
 
-## What's Different from Web SSCE?
-
-| Aspect | Web SSCE | SSCE Desktop |
-|--------|----------|--------------|
-| Runtime | Browser + Bun server | Native app (WebKitGTK/WebView) |
-| File dialogs | Custom HTML dialog | Native OS dialogs |
-| File I/O | HTTP API to server | Direct filesystem via Rust |
-| Distribution | Run `bun server.js` | Standalone binary (~13MB) |
-| Dependencies | Bun installed | None (self-contained) |
+> **Status: in development.** The Tauri backend has been removed and its Bun replacement is not written yet, so there is no runnable app in this repo. The features below describe the finished app. See the phases in [CLAUDE.md](CLAUDE.md). The Tauri version is [ssce-tauri](https://github.com/HamptonNorth/ssce-tauri).
 
 ## Features
 
@@ -77,9 +69,8 @@ Each tool displays a slide-down settings panel with tool-specific options:
 - **Print** - A4 output with portrait/landscape selection
 
 ### Desktop Integration
-- **System tray** - App minimizes to tray when closed, click to restore
 - **Single instance** - Opening a file reuses the running instance instead of launching a new one
-- **Open with file** - Supports file association (`ssce-desktop /path/to/file.png`)
+- **Open with file** - Supports file association (`ssce2 /path/to/file.png`)
 - **About dialog** - System info with copy to clipboard (via gear dropdown menu)
 - **Loading spinner** - Visual feedback during file operations
 - **Native clipboard** - Copy/paste images to system clipboard
@@ -87,38 +78,15 @@ Each tool displays a slide-down settings panel with tool-specific options:
 
 ## Requirements
 
-### Build Requirements
-- [Rust](https://rustup.rs/) toolchain
-- Tauri CLI: `cargo install tauri-cli --version "^2"`
-
-### Linux System Libraries
-```bash
-# Ubuntu/Debian
-sudo apt install libwebkit2gtk-4.1-dev libjavascriptcoregtk-4.1-dev libsoup-3.0-dev
-
-# Fedora
-sudo dnf install webkit2gtk4.1-devel javascriptcoregtk4.1-devel libsoup3-devel
-```
-
-### Windows
-No additional system libraries required.
-
-## Installation
+- To run: a Chromium-based browser (Brave, Chrome, Chromium or Edge). On KDE, `kdialog` for file dialogs.
+- To develop: any recent [Bun](https://bun.com). `bun install` fetches the exact version the project uses.
 
 ```bash
-# Clone the repository
-git clone https://github.com/HamptonNorth/ssce-tauri.git
-cd ssce-tauri
-
-# Build and run in development mode
-cd src-tauri
-cargo tauri dev
-
-# Build for production
-cargo tauri build
+git clone git@github.com:HamptonNorth/ssce2.git
+cd ssce2
+bun install
+bun run test
 ```
-
-Production builds are output to `src-tauri/target/release/bundle/`.
 
 ## Configuration
 
@@ -133,7 +101,7 @@ All settings are in `src/config/defaults.json`, which is bundled with the applic
 - **Symbols/Steps** - Emoji characters for annotation tools
 - **Auto-save** - Timing, temp directory, snapshot reminder threshold
 
-User customizations are saved to `~/.config/ssce-desktop/defaults.json` (Linux) or AppData (Windows) and take priority over bundled defaults. Click "Reset to Defaults" in Settings to restore original values.
+User customizations are saved to `~/.config/ssce2/defaults.json` (Linux) or AppData (Windows) and take priority over bundled defaults. Click "Reset to Defaults" in Settings to restore original values.
 
 ## Keyboard Shortcuts
 
@@ -176,145 +144,26 @@ User customizations are saved to `~/.config/ssce-desktop/defaults.json` (Linux) 
 ## Project Structure
 
 ```
-ssce-tauri/
-├── src/                      # Frontend (vanilla JS + HTML5 Canvas)
-│   ├── index.html            # Main application
-│   ├── config/
-│   │   └── defaults.json     # UI configuration (bundled with app)
-│   ├── js/
-│   │   ├── app.js            # Application coordinator
-│   │   ├── tauri-bridge.js   # Tauri API abstraction
-│   │   ├── file-operations.js # File open/save via native dialogs
-│   │   ├── canvas.js         # Canvas rendering
-│   │   ├── layers.js         # Layer management
-│   │   ├── tools/            # Drawing tools
-│   │   ├── ui/               # UI components
-│   │   └── utils/            # Utilities (config.js, colours.js)
-│   └── css/                  # Stylesheets
-├── src-tauri/                # Tauri/Rust backend
-│   ├── Cargo.toml            # Rust dependencies
-│   ├── tauri.conf.json       # Tauri configuration
-│   ├── build.rs              # Build script (git hash)
-│   ├── capabilities/         # Security permissions
-│   └── src/
-│       └── main.rs           # Rust commands for file I/O
-├── .env.sample               # Environment config template
-├── build-and-install.sh      # Build script for local installation
-├── CLAUDE.md                 # Development guidance
-├── HISTORY.md                # Development history
-├── MIGRATION_TO_TAURI.md     # Migration notes from web version
-└── CHEAT_SHEET.md            # Common Tauri commands
+ssce2/
+├── src/               # Frontend (vanilla JS + HTML5 Canvas)
+│   ├── index.html     # Main application
+│   ├── config/        # defaults.json: default settings
+│   ├── js/            # app.js, canvas.js, layers.js, tools/, ui/, utils/
+│   └── css/
+├── icons/             # Application icons
+├── tests/             # unit/ (bun test) and e2e/ (Playwright)
+├── CLAUDE.md          # Design, phases and development guidance
+└── HISTORY.md         # Development history
 ```
 
 ## Testing
 
-### Prerequisites
-
 ```bash
-bun install
+bun run test       # Unit tests
+bun run test:e2e   # Playwright (first time: bunx playwright install chromium)
 ```
 
-### Unit Tests
-
-Run all unit tests (colours, ssce-format, etc.):
-
-```bash
-bun test
-```
-
-### E2E Tests (Playwright)
-
-Playwright auto-starts a static file server, so no separate dev server is needed:
-
-```bash
-bunx playwright test
-```
-
-Install browsers on first run:
-
-```bash
-bunx playwright install
-```
-
-## Development
-
-### Frontend Changes
-- Edit files in `src/` directly
-- Hot reload in dev mode (Ctrl+R to refresh WebView)
-- No build step required for JavaScript
-
-### Backend Changes
-- Edit Rust files in `src-tauri/src/`
-- Tauri dev server auto-rebuilds on save
-- Use `cargo check` to verify before running
-
-### Debugging
-- **Frontend**: Right-click > Inspect to open DevTools
-- **Backend**: `println!` macros output to terminal
-- **Stack traces**: `RUST_BACKTRACE=1 cargo tauri dev`
-
-## Tauri Commands (Rust Backend)
-
-The Rust backend provides these commands callable from JavaScript:
-
-| Command | Purpose |
-|---------|---------|
-| **File Operations** | |
-| `browse_directory` | List files in a directory with filtering |
-| `load_image` | Load image file as base64 data URL |
-| `save_image` | Save base64 image data to file |
-| `load_ssce` | Load .ssce JSON file |
-| `save_ssce` | Save .ssce JSON file |
-| `file_exists` | Check if a file exists |
-| `get_home_dir` | Get user's home directory |
-| `get_downloads_dir` | Get user's downloads directory |
-| **Library Database** | |
-| `db_upsert_file` | Add or update file in library |
-| `db_get_recent_files` | Get recently opened files |
-| `db_search_files` | Full-text search with date filtering |
-| `db_remove_file` | Remove file from library |
-| `db_update_last_opened` | Update last opened timestamp |
-| `db_rebuild_from_library` | Scan folder and re-index all .ssce files |
-| **Configuration** | |
-| `get_defaults_config` | Load UI configuration from defaults.json |
-| `get_env_config` | Load build timestamp info |
-| `save_defaults_config` | Save user config to config directory |
-| `get_user_config_path` | Get path to user config file |
-| `get_cli_file_arg` | Get file path from CLI argument (if any) |
-| `get_system_info` | Get platform, OS, and version info |
-| **Autosave** | |
-| `save_autosave` | Save autosave data to temp file |
-| `delete_autosave` | Delete autosave temp file |
-| `list_autosave_files` | List autosave files in temp directory |
-| **Bulk Export & Backup** | |
-| `list_ssce_files` | Scan directory for .ssce files with parsed dates |
-| `get_monthly_summary` | Group .ssce file counts by month |
-| `save_exported_image` | Write base64 image data to file |
-| `zip_create` | Create a new ZIP archive, returns archive ID |
-| `zip_add_file` | Add base64-encoded data as a ZIP entry |
-| `zip_add_path` | Add a file from disk directly to a ZIP entry |
-| `zip_finalize` | Close and finalize a ZIP archive |
-
-## Build Notes
-
-### Build Timestamp in Footer
-
-The application displays the build timestamp in the footer for easy identification of which version is running. The timestamp is generated by `build-and-install.sh` and stored in `src/config/build-time.txt`.
-
-To build and install locally:
-
-```bash
-./build-and-install.sh
-```
-
-This script builds a .deb package and installs it via dpkg.
-
-### System Tray Behavior
-
-- Closing the window minimizes the app to system tray (does not exit)
-- Left-click tray icon to restore window
-- Right-click tray icon for context menu (Show SSCE, Quit)
-- Select "Quit" from tray menu to fully exit the application
+Use `bun run test` rather than `bun test`: it runs the project's pinned Bun instead of your global one.
 
 ## Licence
 

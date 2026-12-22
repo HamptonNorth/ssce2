@@ -1,7 +1,7 @@
-# SSCE Desktop - User Guide
+# SSCE2 - User Guide
 
-**Version:** 1.2.0  
-**Last Updated:** January 2026
+**Version:** 2.0.0 (in development)  
+**Last Updated:** December 2026
 
 A simple, powerful screen capture editor for annotating screenshots and images. Add arrows, text, highlights, and more with an intuitive interface.
 
@@ -27,34 +27,7 @@ A simple, powerful screen capture editor for annotating screenshots and images. 
 
 ## Installation
 
-### Windows 11
-
-1. Download `SSCE-Desktop_x.x.x_x64-setup.exe` from the releases page
-2. Double-click the installer
-3. If Windows Defender shows a warning, click "More info" then "Run anyway"
-4. Follow the installation wizard
-5. Launch SSCE Desktop from the Start menu or desktop shortcut
-
-**To uninstall:** Settings > Apps > SSCE Desktop > Uninstall
-
-### Linux
-
-**Debian/Ubuntu (.deb):**
-```
-sudo dpkg -i ssce-desktop_x.x.x_amd64.deb
-```
-
-**Fedora/RHEL (.rpm):**
-```
-sudo rpm -i ssce-desktop-x.x.x.x86_64.rpm
-```
-
-**AppImage (any distribution):**
-1. Download the `.AppImage` file
-2. Right-click > Properties > Permissions > "Allow executing as program"
-3. Double-click to run
-
-**To uninstall:** Use your system's package manager or delete the AppImage file
+SSCE2 is in development and has no release yet. Installation steps will be added with the first release.
 
 ---
 
@@ -68,11 +41,11 @@ sudo rpm -i ssce-desktop-x.x.x.x86_64.rpm
 3. Select the file and click "Open"
 
 **Method 2: Drag and Drop**
-- Simply drag an image file from your file manager and drop it onto SSCE Desktop
+- Simply drag an image file from your file manager and drop it onto SSCE2
 
 **Method 3: Paste from Clipboard**
 1. Copy an image in another application (screenshot tool, web browser, etc.)
-2. In SSCE Desktop, press Ctrl+V
+2. In SSCE2, press Ctrl+V
 3. Choose "Replace" to open as new image, or "Combine" to add to existing
 
 ### Supported Image Formats
@@ -283,7 +256,7 @@ If an annotation is hidden behind another:
 
 ## Auto-Save and Recovery
 
-SSCE Desktop automatically saves your work in the background to protect against crashes and unexpected closures.
+SSCE2 automatically saves your work in the background to protect against crashes and unexpected closures.
 
 ### How Auto-Save Works
 
@@ -372,7 +345,7 @@ For sharing with others, save as PNG or JPG:
 
 ## Library & Search
 
-SSCE Desktop maintains a library of your .ssce files, making it easy to find and reopen previous work.
+SSCE2 maintains a library of your .ssce files, making it easy to find and reopen previous work.
 
 ### Recent Files
 
@@ -410,7 +383,7 @@ Configure the library path in **Settings** (gear icon in toolbar) under `paths.l
 
 ## Bulk Export & Backup
 
-SSCE Desktop can batch-export your .ssce files to standard image formats, or back them up as a ZIP archive. Open via **File > Bulk Export / Backup** or press **Ctrl+Shift+E**.
+SSCE2 can batch-export your .ssce files to standard image formats, or back them up as a ZIP archive. Open via **File > Bulk Export / Backup** or press **Ctrl+Shift+E**.
 
 The dialog has two modes, selectable at the top:
 
@@ -595,7 +568,7 @@ SSCE will also show a helpful tip when it detects you've loaded a dark image.
 - File is corrupted
 - File permissions prevent access
 
-**Try:** Drag and drop the image directly onto SSCE Desktop instead of using File > Open.
+**Try:** Drag and drop the image directly onto SSCE2 instead of using File > Open.
 
 ### Can't Select an Annotation
 
@@ -609,17 +582,10 @@ If you closed without saving, annotations are lost. Always save your work:
 - Use Ctrl+S to save regularly
 - Save as .ssce to preserve layers for later editing
 
-### Application Won't Start (Windows)
+### Application Won't Start
 
-1. Try running as Administrator
-2. Check if antivirus is blocking the application
-3. Reinstall the application
-
-### Application Won't Start (Linux)
-
-For AppImage:
-1. Make sure execute permission is set: `chmod +x SSCE-Desktop.AppImage`
-2. Check if required libraries are installed (see Appendix)
+1. Check that a Chromium-based browser (Brave, Chrome, Chromium or Edge) is installed
+2. Run `ssce2` from a terminal to see any error message
 
 ---
 
@@ -636,7 +602,7 @@ Once you save as PNG (or JPG), annotations become permanent pixels. To keep edit
 
 **Can I open SSCE files in other applications?**
 
-No, .ssce files are specific to SSCE Desktop. Export as PNG or JPG to share with others.
+No, .ssce files are specific to SSCE2. Export as PNG or JPG to share with others.
 
 **Is there a size limit for images?**
 
@@ -650,7 +616,7 @@ SSCE edits one image at a time, but you can batch-export your .ssce files to PNG
 
 ## Getting Help
 
-- **Bug Reports:** https://github.com/HamptonNorth/ssce-tauri/issues
+- **Bug Reports:** https://github.com/HamptonNorth/ssce2/issues
 - **Feature Requests:** Open an issue with [Feature Request] in the title
 
 ---
@@ -661,55 +627,29 @@ SSCE edits one image at a time, but you can batch-export your .ssce files to PNG
 
 ### System Requirements
 
-**Windows:**
-- Windows 10 version 1803 or later
-- Windows 11 (any version)
 - 64-bit processor
-- WebView2 runtime (included in Windows 11, auto-installed on Windows 10)
+- A Chromium-based browser: Brave, Chrome, Chromium or Edge
 
-**Linux:**
-- 64-bit processor
-- WebKitGTK 4.1 or later
-- GTK 3.24 or later
+### File Locations (Linux)
 
-**Linux Dependencies (if not using AppImage):**
-
-Ubuntu/Debian:
-```
-sudo apt install libwebkit2gtk-4.1-0 libgtk-3-0
-```
-
-Fedora:
-```
-sudo dnf install webkit2gtk4.1 gtk3
-```
-
-### File Locations
-
-**Windows:**
-- Application: `C:\Program Files\SSCE Desktop\`
-- User data: `%APPDATA%\SSCE Desktop\`
-
-**Linux:**
-- Application: `/usr/bin/ssce-desktop` or AppImage location
-- User data: `~/.config/ssce-desktop/`
+- Settings and library: `~/.config/ssce2/`
+- Auto-saved work: `~/.ssce-temp/`
 
 ### Command Line Usage
 
-SSCE Desktop can be launched from the command line:
-
 ```
-ssce-desktop                    # Open with empty canvas
-ssce-desktop /path/to/image.png # Open specific image
+ssce2                    # Open with empty canvas
+ssce2 /path/to/image.png # Open specific image
 ```
 
 ### Building from Source
 
-See the project README at https://github.com/HamptonNorth/ssce-tauri for build instructions.
+See the project README at https://github.com/HamptonNorth/ssce2 for build instructions.
 
 ---
 
 **Version History:**
+- v2.0.0 (in development): Rebuilt as SSCE2, a Bun executable with a Chromium app window
 - v1.4.0 (Feb 2026): Canvas resize handles, fill tool, about dialog, open with file arg, single-instance
 - v1.3.0 (Jan 2026): Bulk export & backup, print positioning, testing foundation, macOS build
 - v1.2.0 (Jan 2026): Library search with SQLite/FTS5, canvas background toggle, locale-aware dates

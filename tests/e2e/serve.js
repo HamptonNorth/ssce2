@@ -1,5 +1,5 @@
 // Simple static file server for E2E tests
-// Serves the src/ directory on port 1420, mimicking what Tauri dev does
+// Serves the src/ directory on port 1420, standing in for the SSCE2 server
 import { join } from "path";
 
 const ROOT = join(import.meta.dir, "../../src");

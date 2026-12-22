@@ -310,7 +310,7 @@ async function init() {
   // Clamp window size to 90% of monitor (window-state plugin may have restored an oversized window)
   await tauriBridge.clampWindowSize();
 
-  // Check if app was launched with a file argument (e.g., ssce-desktop /path/to/file.png)
+  // Check if app was launched with a file argument (e.g., ssce2 /path/to/file.png)
   if (window.__TAURI__?.core) {
     try {
       const filePath = await window.__TAURI__.core.invoke("get_cli_file_arg");

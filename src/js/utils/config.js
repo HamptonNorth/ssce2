@@ -85,7 +85,7 @@ export function getDefaultImageLoadPath() {
  */
 export function updateWindowTitleWithBuildTime() {
   if (envConfig?.show_build_timestamp && envConfig?.build_timestamp) {
-    document.title = `SSCE Desktop [${envConfig.build_timestamp}]`;
+    document.title = `SSCE2 [${envConfig.build_timestamp}]`;
     // Also update the version element in the footer
     const versionEl = document.getElementById("app-version");
     if (versionEl) {

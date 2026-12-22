@@ -1,3 +1,23 @@
+# SSCE2 Development History
+
+## v2.0.0 (in development, from December 2026)
+
+SSCE2 is forked from ssce-tauri at commit `d1519eb`, replacing Tauri with a Bun 1.5 executable and a Chromium app window.
+
+### Phase 0: Prototype
+- Built in a separate folder (`ssce2-spike`) with the unmodified frontend; all the risky parts worked
+- Findings are recorded in `CLAUDE.md`
+
+### Phase 1: Fork
+- Removed `src-tauri/`, the Flatpak packaging, the toolbox build script and the Rust release workflow
+- Moved the app icons to `icons/`
+- Pinned Bun 1.5.0
+- Renamed the app to SSCE2
+
+---
+
+*Everything below is the history of the Tauri version.*
+
 # SSCE Desktop (Tauri) Development History
 
 ## Session Overview

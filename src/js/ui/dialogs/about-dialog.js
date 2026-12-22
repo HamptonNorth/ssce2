@@ -1,5 +1,5 @@
 /**
- * About SSCE Desktop Dialog
+ * About SSCE2 Dialog
  *
  * Shows system information useful for support:
  * - App version and build date
@@ -103,7 +103,7 @@ async function gatherSystemInfo() {
 function renderInfo(el, info) {
   const lines = [];
 
-  lines.push(`SSCE Desktop v${info.appVersion || "unknown"}`);
+  lines.push(`SSCE2 v${info.appVersion || "unknown"}`);
   if (info.buildDate) {
     lines.push(`Built: ${info.buildDate}`);
   }

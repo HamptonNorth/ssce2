@@ -12,8 +12,8 @@
  * The Rust code handles the actual SQLite queries and FTS5 indexing.
  *
  * Database location:
- *   Linux:   ~/.config/ssce-desktop/library.db
- *   Windows: %APPDATA%/ssce-desktop/library.db
+ *   Linux:   ~/.config/ssce2/library.db
+ *   Windows: %APPDATA%/ssce2/library.db
  *
  * @module recent-files
  */
