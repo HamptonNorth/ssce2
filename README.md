@@ -2,7 +2,7 @@
 
 A lightweight editor for annotating screenshots. SSCE2 is a single executable built with Bun: a small local server that opens the editor in a Chromium app window (no tabs or address bar).
 
-> **Status: in development.** The Tauri backend has been removed and its Bun replacement is not written yet, so there is no runnable app in this repo. The features below describe the finished app. See the phases in [CLAUDE.md](CLAUDE.md). The Tauri version is [ssce-tauri](https://github.com/HamptonNorth/ssce-tauri).
+> **Status: in development.** The new Bun server is written, but the frontend is not connected to it yet, so the app is not usable. The features below describe the finished app. See the phases in [CLAUDE.md](CLAUDE.md). The Tauri version is [ssce-tauri](https://github.com/HamptonNorth/ssce-tauri).
 
 ## Features
 
@@ -145,6 +145,8 @@ User customizations are saved to `~/.config/ssce2/defaults.json` (Linux) or AppD
 
 ```
 ssce2/
+├── main.js            # Entry point
+├── server/            # Backend (Bun)
 ├── src/               # Frontend (vanilla JS + HTML5 Canvas)
 │   ├── index.html     # Main application
 │   ├── config/        # defaults.json: default settings

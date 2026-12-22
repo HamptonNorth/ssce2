@@ -1,0 +1,19 @@
+// Where SSCE2 keeps its own files. Functions, so tests can change the environment.
+import { homedir, platform } from "node:os";
+import { join } from "node:path";
+
+export function configDir() {
+  if (platform() === "win32") return join(process.env.APPDATA || join(homedir(), "AppData/Roaming"), "ssce2");
+  if (platform() === "darwin") return join(homedir(), "Library/Application Support/ssce2");
+  return join(process.env.XDG_CONFIG_HOME || join(homedir(), ".config"), "ssce2");
+}
+
+export function cacheDir() {
+  if (platform() === "win32") return join(process.env.LOCALAPPDATA || join(homedir(), "AppData/Local"), "ssce2");
+  if (platform() === "darwin") return join(homedir(), "Library/Caches/ssce2");
+  return join(process.env.XDG_CACHE_HOME || join(homedir(), ".cache"), "ssce2");
+}
+
+export function expandHome(path) {
+  return path.replace(/^~(?=$|[/\\])/, () => homedir());
+}

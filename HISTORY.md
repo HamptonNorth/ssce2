@@ -14,6 +14,15 @@ SSCE2 is forked from ssce-tauri at commit `d1519eb`, replacing Tauri with a Bun 
 - Pinned Bun 1.5.0
 - Renamed the app to SSCE2
 
+### Phase 2: Server
+- Ported 34 Rust commands to Bun in `server/`, plus a local web server with sign-in and request checks
+- Fixed bugs found in the Rust version:
+  - Library search failed on punctuation, such as `foo-bar`
+  - One damaged `.ssce` file stopped the whole library rebuild
+  - Updating a library entry could return the wrong ID
+  - The recovery prompt showed a date in January 1970
+- A failed ZIP export no longer destroys an existing file of the same name
+
 ---
 
 *Everything below is the history of the Tauri version.*

@@ -9,6 +9,8 @@
     "bun": ">=1.5.0"
   },
   "scripts": {
+    "start": "./node_modules/.bin/bun main.js",
+    "build": "./node_modules/.bin/bun compile --trim main.js --asset src --outfile dist/ssce2",
     "test": "./node_modules/.bin/bun test",
     "test:e2e": "./node_modules/.bin/bun --bun node_modules/@playwright/test/cli.js test",
     "test:all": "bun run test && bun run test:e2e"
