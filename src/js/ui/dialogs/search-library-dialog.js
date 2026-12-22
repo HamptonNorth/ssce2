@@ -10,7 +10,7 @@
  * - Locale-aware date parsing: Automatically detects UK (dd/mm/yyyy) vs US (mm/dd/yyyy)
  * - Thumbnail grid: Visual preview of search results
  *
- * The actual search is performed by the Rust backend via db_search_files command.
+ * The actual search is performed by the server via db_search_files command.
  * This dialog handles the UI and date parsing/validation.
  *
  * @module search-library-dialog

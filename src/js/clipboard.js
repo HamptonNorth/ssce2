@@ -1,42 +1,24 @@
 /**
  * Clipboard Operations
  * Handles paste from clipboard, copy to clipboard, and flatten layers
- *
- * Uses native Tauri clipboard when available, falls back to browser Clipboard API.
  */
 
 import { state, modules } from "./state.js";
 import { showToast } from "./utils/toast.js";
 import { getTextSize } from "./utils/config.js";
-import * as tauriBridge from "./tauri-bridge.js";
 
 // ============================================================================
 // Clipboard Operations
 // ============================================================================
 
 /**
- * Handle paste from clipboard via menu or keyboard shortcut
- * Uses Tauri native clipboard in desktop app, browser API otherwise.
+ * Handle paste from the File menu. The browser asks for permission the first time.
+ * (Ctrl+V is handled by the paste event in keyboard.js.)
  * @param {Function} loadImageFile - Callback to load an image file
  * @param {Function} showPastePositionDialog - Callback to show paste position dialog
  */
 export async function handlePasteFromClipboard(loadImageFile, showPastePositionDialog) {
   try {
-    // Try Tauri native clipboard first
-    if (tauriBridge.isTauri()) {
-      const imageDataUrl = await tauriBridge.readImageFromClipboard();
-
-      if (imageDataUrl) {
-        await handlePastedImageDataUrl(imageDataUrl, loadImageFile, showPastePositionDialog);
-        return;
-      }
-
-      // Both Tauri plugin and GTK clipboard returned nothing
-      showToast("No image found in clipboard", "error");
-      return;
-    }
-
-    // Non-Tauri fallback: browser Clipboard API
     const clipboardItems = await navigator.clipboard.read();
 
     for (const item of clipboardItems) {
@@ -72,40 +54,7 @@ export async function handlePasteFromClipboard(loadImageFile, showPastePositionD
 }
 
 /**
- * Handle a pasted image from data URL
- * @param {string} dataUrl - Image data URL
- * @param {Function} loadImageFile - Callback to load an image file
- * @param {Function} showPastePositionDialog - Callback to show paste position dialog
- */
-async function handlePastedImageDataUrl(dataUrl, loadImageFile, showPastePositionDialog) {
-  const img = new Image();
-
-  img.onload = () => {
-    if (!modules.layerManager.hasLayers()) {
-      // No image loaded - convert to file and load
-      fetch(dataUrl)
-        .then((res) => res.blob())
-        .then((blob) => {
-          const file = new File([blob], "pasted-image.png", { type: "image/png" });
-          loadImageFile(file);
-        });
-    } else {
-      // Already have an image - prompt for position
-      state.pendingPasteImage = img;
-      showPastePositionDialog();
-    }
-  };
-
-  img.onerror = () => {
-    showToast("Failed to load pasted image", "error");
-  };
-
-  img.src = dataUrl;
-}
-
-/**
  * Handle copy to clipboard via menu or keyboard shortcut
- * Uses Tauri native clipboard in desktop app, browser API otherwise.
  */
 export async function handleCopyToClipboard() {
   if (!modules.layerManager.hasLayers()) {
@@ -114,48 +63,14 @@ export async function handleCopyToClipboard() {
   }
 
   try {
-    // Try Tauri native clipboard first
-    if (tauriBridge.isTauri()) {
-      // Pass the canvas element - Tauri needs raw RGBA pixel data
-      const canvas = modules.canvasManager.getCanvas();
-      const success = await tauriBridge.writeImageToClipboard(canvas);
-
-      if (success) {
-        showToast("Image copied to clipboard", "success");
-      } else {
-        // Fall back to browser API
-        const imageData = modules.canvasManager.toDataURL();
-        await copyToClipboardBrowser(imageData);
-      }
-      return;
-    }
-
-    // Use browser Clipboard API
-    const imageData = modules.canvasManager.toDataURL();
-    await copyToClipboardBrowser(imageData);
+    const canvas = modules.canvasManager.getCanvas();
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
+    await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+    showToast("Image copied to clipboard", "success");
   } catch (err) {
     console.error("Copy error:", err);
     showToast("Failed to copy: " + err.message, "error");
   }
-}
-
-/**
- * Copy image to clipboard using browser Clipboard API
- * @param {string} imageData - Image data URL
- */
-async function copyToClipboardBrowser(imageData) {
-  // Convert data URL to blob
-  const response = await fetch(imageData);
-  const blob = await response.blob();
-
-  // Copy to clipboard
-  await navigator.clipboard.write([
-    new ClipboardItem({
-      [blob.type]: blob,
-    }),
-  ]);
-
-  showToast("Image copied to clipboard", "success");
 }
 
 /**

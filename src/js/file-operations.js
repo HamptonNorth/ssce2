@@ -2,14 +2,13 @@
  * File Operations
  * Handles file loading, saving, and undo/redo
  *
- * Uses native Tauri dialogs when available, falls back to system file input.
  */
 
 import { state, modules, persistState } from "./state.js";
 import { showAlertModal, showConfirmModal } from "./ui/dialogs/index.js";
 import { showToast } from "./utils/toast.js";
 import { showSpinner, hideSpinner } from "./utils/spinner.js";
-import * as bridge from "./tauri-bridge.js";
+import * as bridge from "./bridge.js";
 import { addRecentFile } from "./utils/recent-files.js";
 import { checkContrastAndNotify } from "./utils/canvas-background.js";
 
@@ -43,23 +42,10 @@ export async function newCanvas(updateStatusBar) {
 }
 
 /**
- * Open file dialog - uses native Tauri dialog or falls back to system file input
+ * Choose a file and open it
  * @param {Function} updateStatusBar - Callback to update status bar
  */
 export async function openFile(updateStatusBar) {
-  if (bridge.isTauri()) {
-    await openFileNative(updateStatusBar);
-  } else {
-    // Fallback to system file input
-    document.getElementById("file-input").click();
-  }
-}
-
-/**
- * Open file using native Tauri dialog
- * @param {Function} updateStatusBar - Callback to update status bar
- */
-async function openFileNative(updateStatusBar) {
   try {
     const filePath = await bridge.showOpenDialog({
       title: "Open Image",
@@ -81,7 +67,7 @@ async function openFileNative(updateStatusBar) {
 }
 
 /**
- * Load a file from a given path (Tauri only)
+ * Load a file from a given path
  * @param {string} filePath - Full path to file
  * @param {Function} updateStatusBar - Callback to update status bar
  */
@@ -196,20 +182,8 @@ export async function loadFileFromPath(filePath, updateStatusBar) {
 }
 
 /**
- * Handle file selection from system file input (fallback for non-Tauri)
- * @param {Event} e - File input change event
- * @param {Function} updateStatusBar - Callback to update status bar
- */
-export function handleFileSelect(e, updateStatusBar) {
-  const file = e.target.files[0];
-  if (!file) return;
-
-  loadImageFile(file, updateStatusBar);
-}
-
-/**
  * Load an image file or .ssce file into the canvas (from File object)
- * @param {File} file - File object from file input or drag-drop
+ * @param {File} file - File object from drag-drop or paste
  * @param {Function} updateStatusBar - Callback to update status bar
  */
 export function loadImageFile(file, updateStatusBar) {
@@ -257,7 +231,7 @@ export function loadImageFile(file, updateStatusBar) {
 }
 
 /**
- * Load .ssce file from File object (via system file picker or drag-drop)
+ * Load .ssce file from File object (via drag-drop)
  * @param {File} file - File object
  * @param {Function} updateStatusBar - Callback to update status bar
  */
@@ -341,7 +315,7 @@ export async function handleSave(handleSaveAsCallback, updateStatusBar) {
   }
 
   // If we have a current .ssce file path, save directly to it
-  if (state.currentFilePath && bridge.isTauri() && bridge.isSsceFile(state.currentFilePath)) {
+  if (state.currentFilePath && bridge.isSsceFile(state.currentFilePath)) {
     showSpinner();
     try {
       const { serialize } = await import("./utils/ssce-format.js");
@@ -424,14 +398,6 @@ export async function exportAsPng(updateStatusBar) {
     return false;
   }
 
-  if (!bridge.isTauri()) {
-    // Fallback: download via browser
-    const imageData = modules.canvasManager.toDataURL("image/png");
-    const { downloadImage } = await import("./utils/export.js");
-    downloadImage(imageData, state.filename?.replace(/\.[^/.]+$/, ".png") || "export.png");
-    return true;
-  }
-
   // Determine default filename
   let defaultName = state.filename || "export.png";
   if (!defaultName.toLowerCase().endsWith(".png")) {
@@ -475,14 +441,6 @@ export async function exportAsJpg(updateStatusBar, quality = 0.92) {
   if (!modules.layerManager.hasLayers()) {
     await showAlertModal("Nothing to Export", "Open or create an image first before exporting.", "info");
     return false;
-  }
-
-  if (!bridge.isTauri()) {
-    // Fallback: download via browser
-    const imageData = modules.canvasManager.toDataURL("image/jpeg", quality);
-    const { downloadImage } = await import("./utils/export.js");
-    downloadImage(imageData, state.filename?.replace(/\.[^/.]+$/, ".jpg") || "export.jpg");
-    return true;
   }
 
   // Determine default filename
@@ -530,10 +488,6 @@ export async function saveAsSsce(options = {}, updateStatusBar) {
   if (!modules.layerManager.hasLayers()) {
     await showAlertModal("Nothing to Save", "Open or create an image first before saving.", "info");
     return { success: false, error: "No content" };
-  }
-
-  if (!bridge.isTauri()) {
-    return { success: false, error: "SSCE save requires Tauri" };
   }
 
   try {

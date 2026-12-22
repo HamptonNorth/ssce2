@@ -2,8 +2,11 @@
  * SSCE - Export Utilities
  *
  * Handles printing and download (fallback).
- * File saving is now handled via tauri-bridge.js
+ * File saving is handled by bridge.js
  */
+
+import { openHtmlInBrowser } from "../bridge.js";
+import { showToast } from "./toast.js";
 
 /**
  * Generate print HTML content (shared by print and debug export)
@@ -316,56 +319,10 @@ export async function exportPrintDebugHtml(canvasManager, options = {}) {
 </body>
 </html>`;
 
-  // Try to save and open via Tauri, fall back to download
-  if (window.__TAURI__) {
-    try {
-      const invoke = window.__TAURI__.core.invoke;
-
-      // Get temp directory and save file
-      const homeDir = await invoke("get_home_dir");
-      const directory = `${homeDir}/.ssce-temp`;
-      const filePath = `${directory}/print-preview.html`;
-
-      // Ensure temp directory exists and write file
-      await invoke("save_autosave", {
-        data: html,
-        filename: "print-preview.html",
-        directory,
-      });
-
-      // Open in default browser using Rust command
-      await invoke("open_in_default_app", { path: filePath });
-    } catch (err) {
-      console.error("Failed to open in browser:", err);
-      // Fall back to download
-      downloadHtmlFile(html);
-    }
-  } else {
-    downloadHtmlFile(html);
+  try {
+    await openHtmlInBrowser("print-preview.html", html);
+  } catch (err) {
+    console.error("Failed to open in browser:", err);
+    showToast(`Could not open the preview: ${err.message}`, "error");
   }
-}
-
-/**
- * Download HTML as file (fallback)
- */
-function downloadHtmlFile(html) {
-  const blob = new Blob([html], { type: "text/html" });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = "print-preview.html";
-  link.click();
-  URL.revokeObjectURL(url);
-}
-
-/**
- * Download image directly to browser (fallback if not in Tauri)
- * @param {string} imageData - PNG data URL
- * @param {string} filename
- */
-export function downloadImage(imageData, filename = "screenshot.png") {
-  const link = document.createElement("a");
-  link.href = imageData;
-  link.download = filename;
-  link.click();
 }

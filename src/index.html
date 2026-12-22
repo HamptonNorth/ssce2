@@ -9,11 +9,10 @@
         <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
         <link rel="alternate icon" href="/favicon.svg" />
 
-        <!-- Tailwind CSS via CDN -->
-        <script src="https://cdn.tailwindcss.com"></script>
-
         <!-- Custom styles -->
         <link rel="stylesheet" href="/css/app.css" />
+        <!-- Tailwind goes last so its classes win. Run "bun run css" after using new classes. -->
+        <link rel="stylesheet" href="/vendor/tailwind.css" />
     </head>
     <body class="bg-gray-900 text-gray-100 min-h-screen flex flex-col">
         <!-- ================================================================== -->
@@ -1121,8 +1120,6 @@
             </div>
         </dialog>
 
-        <!-- Hidden file input for open dialog -->
-        <input type="file" id="file-input" accept="image/*,.ssce" class="hidden" />
 
         <!-- Context menu for selected layers -->
         <div id="layer-context-menu" class="hidden fixed bg-gray-700 rounded-lg shadow-lg py-1 z-50 min-w-[180px]">
@@ -1337,7 +1334,7 @@
                     </svg>
                     <span>Help</span>
                 </a>
-                <span id="app-version" class="text-xs text-gray-500">v1.0.1</span>
+                <span id="app-version" class="text-xs text-gray-500"></span>
             </div>
         </footer>
 

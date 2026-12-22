@@ -2,7 +2,7 @@
  * File-Related Dialogs
  *
  * Dialogs for file operations: Save Options.
- * Native file open/save dialogs are handled by tauri-bridge.js
+ * Native file open/save dialogs are handled by bridge.js
  *
  * Exports:
  * - initFileDialogs(callbacks) - Initialize file dialog event handlers

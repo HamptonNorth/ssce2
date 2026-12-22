@@ -2,6 +2,7 @@
 import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
+import pkg from "../package.json";
 import { writeInto } from "./files.js";
 import { configDir, expandHome } from "./paths.js";
 
@@ -40,7 +41,7 @@ export function configCommands(webDir) {
     async get_env_config() {
       const show = process.env.SHOW_BUILD_TIMESTAMP?.toLowerCase() !== "false";
       const time = show ? await readFile(join(webDir, "config/build-time.txt"), "utf8").catch(() => "") : "";
-      return { show_build_timestamp: show, build_timestamp: time.trim() || null };
+      return { version: pkg.version, build_timestamp: time.trim() || null };
     },
   };
 }

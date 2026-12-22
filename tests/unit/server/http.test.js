@@ -71,3 +71,19 @@ test("a command-line file is handed out once", () => {
   expect(backend.commands.get_cli_file_arg()).toBeNull();
   backend.close();
 });
+
+test("events reach the open page, and only the app can listen", async () => {
+  const url = `${origin.replace("http", "ws")}/events`;
+  expect(server.send("open-file", "/early.png")).toBe(false);
+
+  const refused = new WebSocket(url, { headers: { origin } }); // No cookie
+  expect(await new Promise((resolve) => ((refused.onopen = () => resolve("open")), (refused.onerror = () => resolve("refused"))))).toBe("refused");
+
+  const page = new WebSocket(url, { headers: { origin, cookie } });
+  await new Promise((resolve) => (page.onopen = resolve));
+  const message = new Promise((resolve) => (page.onmessage = (e) => resolve(JSON.parse(e.data))));
+  await Bun.sleep(20);
+  expect(server.send("open-file", "/a é.png")).toBe(true);
+  expect(await message).toEqual({ event: "open-file", payload: "/a é.png" });
+  page.close();
+});

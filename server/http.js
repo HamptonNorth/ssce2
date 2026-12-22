@@ -17,6 +17,7 @@ const deny = (reason) => new Response(reason, { status: 403 });
 export function startServer({ port, webDir, commands }) {
   const session = secret();
   let launchToken = secret();
+  const pages = new Set();
 
   async function runCommand(req, name) {
     // Bun closes idle requests after 10 seconds, but a file dialog can stay open for minutes
@@ -54,6 +55,9 @@ export function startServer({ port, webDir, commands }) {
     const cookies = (req.headers.get("cookie") || "").split(/;\s*/);
     if (!cookies.includes(`ssce2=${session}`)) return deny("Not signed in");
 
+    if (pathname === "/events") {
+      return from && server.upgrade(req) ? undefined : deny("Expected a WebSocket from the app");
+    }
     if (pathname.startsWith("/command/")) {
       if (req.method !== "POST" || !from) return deny("Commands must be sent by the app");
       return runCommand(req, pathname.slice("/command/".length));
@@ -66,9 +70,24 @@ export function startServer({ port, webDir, commands }) {
     port,
     maxRequestBodySize: 1024 ** 3, // .ssce files hold base64 images and snapshots
     fetch: handle,
+    websocket: {
+      idleTimeout: 0, // Keep the connection however long the app is idle
+      open: (page) => void pages.add(page),
+      close: (page) => void pages.delete(page),
+      message() {},
+    },
   });
   const host = `127.0.0.1:${server.port}`;
   const origin = `http://${host}`;
 
-  return { origin, launchUrl: `${origin}/launch?token=${launchToken}`, stop: () => server.stop(true) };
+  return {
+    origin,
+    launchUrl: `${origin}/launch?token=${launchToken}`,
+    /** Send an event to the open page. Returns false if there is none. */
+    send(event, payload) {
+      for (const page of pages) page.send(JSON.stringify({ event, payload }));
+      return pages.size > 0;
+    },
+    stop: () => server.stop(true),
+  };
 }

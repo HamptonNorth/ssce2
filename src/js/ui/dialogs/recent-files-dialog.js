@@ -5,7 +5,7 @@
 
 import { getRecentFiles, removeRecentFile, rebuildFromLibrary } from "../../utils/recent-files.js";
 import { getLibraryPath } from "../../utils/config.js";
-import * as bridge from "../../tauri-bridge.js";
+import { run } from "../../bridge.js";
 
 let dialog = null;
 let onFileSelect = null;
@@ -114,7 +114,7 @@ async function renderGrid() {
     grid.appendChild(item);
 
     // Load thumbnail from file if not in database
-    if (!file.thumbnail && bridge.isTauri()) {
+    if (!file.thumbnail) {
       loadThumbnailFromFile(file.path, item);
     }
   }
@@ -207,8 +207,7 @@ function createThumbnailItem(file) {
  */
 async function loadThumbnailFromFile(path, item) {
   try {
-    const invoke = window.__TAURI__.core.invoke;
-    const metadata = await invoke("get_ssce_metadata", { path });
+    const metadata = await run("get_ssce_metadata", { path });
 
     if (metadata.thumbnail) {
       // Update the thumbnail display

@@ -5,7 +5,6 @@
 
 import { state, modules } from "./state.js";
 import { showToast } from "./utils/toast.js";
-import * as tauriBridge from "./tauri-bridge.js";
 
 // ============================================================================
 // Keyboard Shortcuts
@@ -135,45 +134,20 @@ export function initKeyboardShortcuts(handlers) {
     }
   });
 
-  // Handle paste event - tries Tauri clipboard first, falls back to e.clipboardData
-  document.addEventListener("paste", async (e) => {
+  // Ctrl+V: the paste event carries the image, so this needs no permission prompt
+  document.addEventListener("paste", (e) => {
     // Skip if user is typing in a text input
     if (e.target.matches("input, textarea")) return;
 
     e.preventDefault();
 
-    // Read e.clipboardData synchronously BEFORE any async calls (it expires after the event)
-    let pasteFile = null;
-    const items = e.clipboardData?.items;
-    if (items) {
-      for (const item of items) {
-        if (item.type.startsWith("image/")) {
-          pasteFile = item.getAsFile();
-          break;
-        }
-      }
-    }
-
-    // Try Tauri native clipboard first (works when X11 access is available)
-    if (tauriBridge.isTauri()) {
-      try {
-        const imageDataUrl = await tauriBridge.readImageFromClipboard();
-        if (imageDataUrl) {
-          handlePastedImage(imageDataUrl, loadImageFile, showPastePositionDialog);
-          return;
-        }
-      } catch {
-        // Tauri clipboard failed, fall through to paste event data
-      }
-    }
-
-    // Fall back to paste event clipboard data
-    if (pasteFile) {
+    const item = [...(e.clipboardData?.items || [])].find((i) => i.type.startsWith("image/"));
+    if (item) {
       const reader = new FileReader();
       reader.onload = (ev) => {
         handlePastedImage(ev.target.result, loadImageFile, showPastePositionDialog);
       };
-      reader.readAsDataURL(pasteFile);
+      reader.readAsDataURL(item.getAsFile());
       return;
     }
 

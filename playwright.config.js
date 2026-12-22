@@ -2,15 +2,12 @@ import { defineConfig } from "@playwright/test";
 
 export default defineConfig({
   testDir: "tests/e2e",
-  timeout: 30000,
-  retries: 0,
+  timeout: 20000,
+  fullyParallel: true, // Each test starts its own SSCE2 server with its own home folder
+  workers: 4,
   use: {
-    baseURL: "http://localhost:1420",
     screenshot: "only-on-failure",
-  },
-  webServer: {
-    command: "./node_modules/.bin/bun tests/e2e/serve.js",
-    port: 1420,
-    reuseExistingServer: true,
+    // To use an installed browser: E2E_BROWSER=/usr/bin/brave-origin bun run test:e2e
+    launchOptions: { executablePath: process.env.E2E_BROWSER },
   },
 });

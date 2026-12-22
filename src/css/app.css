@@ -446,3 +446,9 @@ body {
     margin-left: -10px;
     border-width: 2.5px;
 }
+
+/* Invisible cover that blocks the page while a native file dialog is open */
+.dialog-cover,
+.dialog-cover::backdrop {
+  opacity: 0;
+}

@@ -12,7 +12,7 @@
  *   - animated: Boolean for fade transitions (default: true)
  */
 
-import { LitElement, html, css } from "https://cdn.jsdelivr.net/npm/lit@3.1.0/+esm";
+import { LitElement, html, css } from "/vendor/lit.js";
 
 export class SnapshotCarousel extends LitElement {
   static properties = {

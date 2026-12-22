@@ -8,7 +8,7 @@
 
 import { state } from "../state.js";
 import { getSnapshots, getFrontMatter } from "../ssce-file-ops.js";
-import * as bridge from "../tauri-bridge.js";
+import * as bridge from "../bridge.js";
 import { showSpinner, hideSpinner } from "./spinner.js";
 import { showToast } from "./toast.js";
 
@@ -180,50 +180,28 @@ export async function downloadSnapshotHtml() {
   const html = generateStaticHtml();
   const filename = generateExportFilename();
 
-  // Use native Tauri dialog if available
-  if (bridge.isTauri()) {
-    const filePath = await bridge.showSaveDialog({
-      title: "Export Snapshot Viewer",
-      defaultName: filename,
-      filters: [
-        { name: "HTML Files", extensions: ["html"] },
-        { name: "All Files", extensions: ["*"] },
-      ],
-    });
+  const filePath = await bridge.showSaveDialog({
+    title: "Export Snapshot Viewer",
+    defaultName: filename,
+    filters: [
+      { name: "HTML Files", extensions: ["html"] },
+      { name: "All Files", extensions: ["*"] },
+    ],
+  });
+  if (!filePath) return null; // User cancelled
 
-    if (!filePath) return null; // User cancelled
-
-    showSpinner();
-    try {
-      // Write HTML content to file
-      const invoke = window.__TAURI__?.core?.invoke;
-      if (invoke) {
-        await invoke("save_text_file", { path: filePath, content: html });
-      }
-      hideSpinner();
-      showToast(`Exported: ${bridge.getFilename(filePath)}`, "success");
-      return bridge.getFilename(filePath);
-    } catch (err) {
-      hideSpinner();
-      console.error("Export snapshot viewer error:", err);
-      showToast(`Export failed: ${err.message}`, "error");
-      return null;
-    }
+  showSpinner();
+  try {
+    await bridge.saveTextFile(filePath, html);
+    showToast(`Exported: ${bridge.getFilename(filePath)}`, "success");
+    return bridge.getFilename(filePath);
+  } catch (err) {
+    console.error("Export snapshot viewer error:", err);
+    showToast(`Export failed: ${err.message}`, "error");
+    return null;
+  } finally {
+    hideSpinner();
   }
-
-  // Fallback: browser download
-  const blob = new Blob([html], { type: "text/html" });
-  const url = URL.createObjectURL(blob);
-
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  URL.revokeObjectURL(url);
-
-  return filename;
 }
 
 /**

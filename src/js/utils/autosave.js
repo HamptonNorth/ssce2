@@ -7,12 +7,11 @@
  * The temp file is deleted on normal save/exit.
  * Orphaned temp files from crashes are detected on next startup.
  *
- * Supports both Tauri (native) and HTTP (Bun server) backends.
  */
 
 import { state, modules } from "../state.js";
 import { serialize } from "./ssce-format.js";
-import * as tauriBridge from "../tauri-bridge.js";
+import * as bridge from "../bridge.js";
 
 // ============================================================================
 // Configuration
@@ -70,10 +69,7 @@ export async function initAutoSave(options = {}) {
   sessionId = Date.now().toString(36) + Math.random().toString(36).substr(2, 5);
 
   // Determine the full path to the temp directory
-  if (tauriBridge.isTauri()) {
-    const homeDir = await tauriBridge.getHomeDir();
-    tempDirectoryPath = `${homeDir}/${config.tempDirectory}`;
-  }
+  tempDirectoryPath = `${await bridge.getHomeDir()}/${config.tempDirectory}`;
 
   // Start the auto-save check timer
   startAutoSaveTimer();
@@ -158,32 +154,8 @@ async function performAutoSave() {
       snapshots: state.snapshots || [],
     });
 
-    if (tauriBridge.isTauri()) {
-      // Tauri: Use native file system
-      const savedPath = await tauriBridge.saveAutosave(ssceData, tempFilename, tempDirectoryPath);
-      currentTempFile = savedPath;
-      console.log(`SSCE AutoSave: Saved to ${savedPath}`);
-    } else {
-      // HTTP: Use Bun server API
-      const response = await fetch("/api/autosave", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          ssceData,
-          filename: tempFilename,
-          directory: config.tempDirectory,
-        }),
-      });
-
-      const result = await response.json();
-
-      if (result.success) {
-        currentTempFile = result.path;
-        console.log(`SSCE AutoSave: Saved to ${result.path}`);
-      } else {
-        console.error("SSCE AutoSave: Failed -", result.error);
-      }
-    }
+    currentTempFile = await bridge.saveAutosave(ssceData, tempFilename, tempDirectoryPath);
+    console.log(`SSCE AutoSave: Saved to ${currentTempFile}`);
   } catch (err) {
     console.error("SSCE AutoSave: Error -", err.message);
   }
@@ -200,17 +172,7 @@ export async function cleanupTempFile() {
   if (!currentTempFile) return;
 
   try {
-    if (tauriBridge.isTauri()) {
-      // Tauri: Use native file system
-      await tauriBridge.deleteAutosave(currentTempFile);
-    } else {
-      // HTTP: Use Bun server API
-      await fetch("/api/autosave-cleanup", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ path: currentTempFile }),
-      });
-    }
+    await bridge.deleteAutosave(currentTempFile);
     currentTempFile = null;
     console.log("SSCE AutoSave: Cleaned up temp file");
   } catch (err) {
@@ -227,14 +189,8 @@ export async function cleanupTempFile() {
  * @returns {Promise<string>} The temp directory path
  */
 export async function getTempDirectory() {
-  if (tauriBridge.isTauri()) {
-    if (!tempDirectoryPath) {
-      const homeDir = await tauriBridge.getHomeDir();
-      tempDirectoryPath = `${homeDir}/${config.tempDirectory}`;
-    }
-    return tempDirectoryPath;
-  }
-  return config.tempDirectory;
+  tempDirectoryPath ||= `${await bridge.getHomeDir()}/${config.tempDirectory}`;
+  return tempDirectoryPath;
 }
 
 /**
@@ -243,20 +199,7 @@ export async function getTempDirectory() {
  */
 export async function checkForRecovery() {
   try {
-    if (tauriBridge.isTauri()) {
-      // Tauri: Use native file system
-      const directory = await getTempDirectory();
-      const files = await tauriBridge.listAutosaveFiles(directory);
-      return files;
-    } else {
-      // HTTP: Use Bun server API
-      const response = await fetch(`/api/autosave-list?directory=${encodeURIComponent(config.tempDirectory)}`);
-      const result = await response.json();
-
-      if (result.success && result.files.length > 0) {
-        return result.files;
-      }
-    }
+    return await bridge.listAutosaveFiles(await getTempDirectory());
   } catch (err) {
     console.error("SSCE AutoSave: Recovery check failed -", err.message);
   }
@@ -271,21 +214,7 @@ export async function checkForRecovery() {
  */
 export async function loadRecoveryFile(filePath) {
   try {
-    if (tauriBridge.isTauri()) {
-      // Tauri: Use native file system (reuse loadSsce command)
-      const data = await tauriBridge.loadSsce(filePath);
-      return { success: true, data };
-    } else {
-      // HTTP: Use Bun server API
-      const response = await fetch(`/api/load-ssce?path=${encodeURIComponent(filePath)}`);
-      const result = await response.json();
-
-      if (result.success) {
-        return result;
-      } else {
-        throw new Error(result.error);
-      }
-    }
+    return { success: true, data: await bridge.loadSsce(filePath) };
   } catch (err) {
     console.error("SSCE AutoSave: Recovery load failed -", err.message);
     throw err;
@@ -298,17 +227,7 @@ export async function loadRecoveryFile(filePath) {
  */
 export async function deleteRecoveryFile(filePath) {
   try {
-    if (tauriBridge.isTauri()) {
-      // Tauri: Use native file system
-      await tauriBridge.deleteAutosave(filePath);
-    } else {
-      // HTTP: Use Bun server API
-      await fetch("/api/autosave-cleanup", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ path: filePath }),
-      });
-    }
+    await bridge.deleteAutosave(filePath);
   } catch (err) {
     console.error("SSCE AutoSave: Delete recovery file failed -", err.message);
   }

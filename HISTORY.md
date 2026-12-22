@@ -23,6 +23,14 @@ SSCE2 is forked from ssce-tauri at commit `d1519eb`, replacing Tauri with a Bun 
   - The recovery prompt showed a date in January 1970
 - A failed ZIP export no longer destroys an existing file of the same name
 
+### Phase 3: Frontend
+- `bridge.js` replaces `tauri-bridge.js` and all direct Tauri calls; fallbacks for running without a backend are gone
+- Tailwind, Lit and Marked are bundled, so the app works offline
+- Ctrl+V reads the image straight from the paste event; copy uses the browser clipboard
+- Browser tests run the real server and cover opening, drawing, saving, search, export, paste, recovery, settings and backup
+- Fixed: the Help page's print preview was saved to the wrong folder
+- Fixed: the footer showed v1.0.1 when there was no build time
+
 ---
 
 *Everything below is the history of the Tauri version.*

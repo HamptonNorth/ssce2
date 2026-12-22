@@ -4,11 +4,11 @@
 
 SSCE2 (Simple Screen Capture Editor) annotates screenshots. It is a fork of `../ssce-tauri` that replaces the Tauri/Rust backend with a single Bun 1.5 executable: a local server plus a Chromium app window.
 
-- **Frontend**: vanilla JavaScript (ES6 modules, no bundler), HTML5 Canvas, Tailwind CSS
+- **Frontend**: vanilla JavaScript (ES6 modules, no bundler), HTML5 Canvas, Tailwind CSS 3
 - **Backend**: Bun 1.5 (JavaScript)
 - **Platforms**: Linux first (KDE Wayland is the main machine), then Windows and macOS
 
-**Current state: phase 2 done.** The server and all its commands work, but the frontend does not call them yet: it still uses `window.__TAURI__` through `src/js/tauri-bridge.js`.
+**Current state: phase 3 done.** The app works in a browser tab: run `bun run start` and open the printed link. File dialogs do not work yet, so Open and Save As show an error. The app window is also still to come.
 
 ## Commands
 
@@ -16,8 +16,16 @@ SSCE2 (Simple Screen Capture Editor) annotates screenshots. It is a fork of `../
 bun install          # Also installs the pinned Bun 1.5.0 in node_modules
 bun run start        # Start the server and print a link that works once
 bun run build        # Compile to dist/ssce2
+bun run css          # Rebuild tailwind.css after using a class for the first time
+bun run vendor       # Rebuild all of src/vendor after changing a library version
 bun run test         # Unit tests
-bun run test:e2e     # Playwright
+bun run test:e2e     # Browser tests, each with its own server and home folder
+```
+
+Browser tests can use an installed browser, and can test the compiled app:
+
+```bash
+E2E_BROWSER=/usr/bin/brave-origin E2E_APP=dist/ssce2 bun run test:e2e
 ```
 
 The global Bun may be older. `bun run` does not switch to the pinned version, so scripts call `./node_modules/.bin/bun` explicitly. Do the same in new scripts.
@@ -36,16 +44,18 @@ src/                 Frontend, served as is
   js/state.js        Shared state and localStorage
   js/canvas.js       Rendering
   js/layers.js       Layer management
-  js/tauri-bridge.js Native calls (becomes bridge.js in phase 3)
+  js/bridge.js       Runs server commands; the only file that talks to the server
   js/tools/ ui/ utils/
   config/defaults.json   Default settings
+  vendor/            Generated: Tailwind CSS, Lit, Marked. Do not edit.
 icons/               App icons
 tests/unit, tests/e2e
 ```
 
 ## Design decisions
 
-- **Commands**: the frontend sends `POST /command/<name>` with JSON arguments and gets `{ value }` or `{ error }`. Names and arguments match the old Rust commands, so phase 3 only changes how they are called.
+- **Commands**: the frontend sends `POST /command/<name>` with JSON arguments and gets `{ value }` or `{ error }`. Names and arguments match the old Rust commands. The page also opens a WebSocket at `/events`, on which the server sends `open-file`.
+- **No internet access**: everything the app loads is in `src/`. Unit tests check this, and that `tailwind.css` is up to date.
 - **Window**: start an installed Chromium browser with `--app=` and its own `--user-data-dir`. The app exits when that browser process exits, not when a WebSocket drops.
 - **Fixed port on 127.0.0.1** (47616; `SSCE2_PORT` overrides it for testing): `localStorage` belongs to the origin, so a changing port would lose preferences.
 - **Single instance**: a second launch sends its file to the running copy, authorised by a secret in a user-only (0600) file in `$XDG_RUNTIME_DIR`.
@@ -69,8 +79,8 @@ tests/unit, tests/e2e
 
 0. **Prototype** - done
 1. **Fork** - done: Tauri removed, Bun pinned, renamed
-2. **Server** - done: 34 of the 37 Rust commands ported. `clamp_window_size`, `read_clipboard_image_gtk` and `get_cli_from_clipboard` are dropped, so phase 3 must remove their callers.
-3. **Frontend**: replace `tauri-bridge.js` with `bridge.js` (same functions), remove direct `window.__TAURI__` use, and bundle Tailwind, which `index.html` loads from a CDN.
-4. **Desktop integration**: window launcher, single instance, dialogs, `.desktop` file, and `ssce-capture.sh` (still calls the Tauri Flatpak).
+2. **Server** - done: 34 of the 37 Rust commands ported. `clamp_window_size`, `read_clipboard_image_gtk` and `get_cli_from_clipboard` are dropped.
+3. **Frontend** - done: `bridge.js` replaces the Tauri API, and Tailwind, Lit and Marked are bundled.
+4. **Desktop integration**: window launcher, single instance (the page side is ready: `server.send("open-file", path)`), the commands `dialog_open`, `dialog_save` and `dialog_folder` (then remove the exception in `tests/unit/frontend.test.js`), `.desktop` file, and `ssce-capture.sh` (still calls the Tauri Flatpak).
 5. **Package and release**: Linux, then Windows and macOS on their own CI runners. Write the installation section of the user guide.
 6. **Switch over** from ssce-tauri.

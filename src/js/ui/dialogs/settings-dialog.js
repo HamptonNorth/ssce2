@@ -6,7 +6,7 @@
  * not everyday use.
  */
 
-import * as tauriBridge from "../../tauri-bridge.js";
+import { run } from "../../bridge.js";
 import { showToast } from "../../utils/toast.js";
 import { showConfirmModal } from "./alert-confirm.js";
 
@@ -106,26 +106,13 @@ export function initSettingsDialog() {
 export async function showSettingsDialog() {
   if (!dialog) return;
 
-  // Only available in Tauri
-  if (!tauriBridge.isTauri()) {
-    showToast("Settings editor is only available in the desktop app", "info");
-    return;
-  }
-
   try {
-    // Load current config
-    const invoke = window.__TAURI__?.core?.invoke;
-    if (!invoke) {
-      showToast("Tauri API not available", "error");
-      return;
-    }
-
     // Get the config path
-    const configPath = await invoke("get_user_config_path");
+    const configPath = await run("get_user_config_path");
     pathDisplay.textContent = `Save location: ${configPath}`;
 
     // Load current config
-    const configJson = await invoke("get_defaults_config");
+    const configJson = await run("get_defaults_config");
     originalConfig = configJson;
 
     // Pretty print the JSON
@@ -205,14 +192,8 @@ async function handleSave() {
   const json = jsonEditor.value.trim();
 
   try {
-    const invoke = window.__TAURI__?.core?.invoke;
-    if (!invoke) {
-      showToast("Tauri API not available", "error");
-      return;
-    }
-
     // Save the config
-    const savedPath = await invoke("save_defaults_config", { data: json });
+    const savedPath = await run("save_defaults_config", { data: json });
     showToast(`Settings saved to ${savedPath}`, "success");
 
     dialog.close();
@@ -239,18 +220,12 @@ async function handleReset() {
   if (!confirmed) return;
 
   try {
-    const invoke = window.__TAURI__?.core?.invoke;
-    if (!invoke) {
-      showToast("Tauri API not available", "error");
-      return;
-    }
-
     // Get the user config path and delete it
-    const configPath = await invoke("get_user_config_path");
+    const configPath = await run("get_user_config_path");
 
     // Try to delete the user config file
     try {
-      await invoke("delete_autosave", { path: configPath });
+      await run("delete_autosave", { path: configPath });
     } catch {
       // File might not exist, that's OK
     }

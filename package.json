@@ -11,13 +11,19 @@
   "scripts": {
     "start": "./node_modules/.bin/bun main.js",
     "build": "./node_modules/.bin/bun compile --trim main.js --asset src --outfile dist/ssce2",
+    "css": "./node_modules/.bin/bun scripts/vendor.js --css",
+    "vendor": "./node_modules/.bin/bun scripts/vendor.js",
     "test": "./node_modules/.bin/bun test",
     "test:e2e": "./node_modules/.bin/bun --bun node_modules/@playwright/test/cli.js test",
     "test:all": "bun run test && bun run test:e2e"
   },
   "devDependencies": {
     "@playwright/test": "^1.58.1",
-    "bun": "1.5.0"
+    "bun": "1.5.0",
+    "lit": "3.1.0",
+    "marked": "11.1.1",
+    "postcss": "^8.5.35",
+    "tailwindcss": "3.4.17"
   },
   "trustedDependencies": [
     "bun"

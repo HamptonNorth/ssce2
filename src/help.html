@@ -8,14 +8,11 @@
         <!-- Favicon -->
         <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 
-        <!-- Tailwind CSS via CDN -->
-        <script src="https://cdn.tailwindcss.com"></script>
-
         <!-- GitHub Markdown Style -->
         <link rel="stylesheet" href="/css/md-github.css" />
 
         <!-- Marked.js for Markdown Parsing -->
-        <script src="https://cdn.jsdelivr.net/npm/marked@11.1.1/marked.min.js"></script>
+        <script src="/vendor/marked.js"></script>
 
         <style>
             /* Base container styles */
@@ -41,6 +38,8 @@
                 flex-direction: column;
             }
         </style>
+        <!-- Tailwind goes last so its classes win -->
+        <link rel="stylesheet" href="/vendor/tailwind.css" />
     </head>
     <body class="bg-gray-50">
         <!-- Page Header -->
@@ -492,43 +491,12 @@
 </body>
 </html>`;
 
-                // Save and open via Tauri
-                if (window.__TAURI__) {
-                    try {
-                        const invoke = window.__TAURI__.core.invoke;
-
-                        // Get temp directory and save file
-                        const homeDir = await invoke("get_home_dir");
-                        const filePath = `${homeDir}/.ssce-temp/help-print-preview.html`;
-
-                        // Ensure temp directory exists and write file
-                        await invoke("save_autosave", {
-                            data: html,
-                            filename: "help-print-preview.html",
-                            directory: ".ssce-temp",
-                        });
-
-                        // Open in default browser
-                        await invoke("open_in_default_app", { path: filePath });
-                    } catch (err) {
-                        console.error("Failed to open in browser:", err);
-                        // Fall back to download
-                        downloadHtmlFile(html);
-                    }
-                } else {
-                    downloadHtmlFile(html);
+                try {
+                    const { openHtmlInBrowser } = await import("/js/bridge.js");
+                    await openHtmlInBrowser("help-print-preview.html", html);
+                } catch (err) {
+                    alert(`Could not open the preview: ${err.message}`);
                 }
-            }
-
-            // Download HTML as file (fallback)
-            function downloadHtmlFile(html) {
-                const blob = new Blob([html], { type: "text/html" });
-                const url = URL.createObjectURL(blob);
-                const link = document.createElement("a");
-                link.href = url;
-                link.download = "help-print-preview.html";
-                link.click();
-                URL.revokeObjectURL(url);
             }
 
             // Initialize event listeners

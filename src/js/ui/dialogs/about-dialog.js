@@ -4,9 +4,10 @@
  * Shows system information useful for support:
  * - App version and build date
  * - Platform, OS, monitor size
- * - WebView info, config paths
+ * - Browser version, config paths
  */
 
+import { run } from "../../bridge.js";
 import { getEnvConfig } from "../../utils/config.js";
 
 let dialog = null;
@@ -40,7 +41,7 @@ export function initAboutDialog() {
 }
 
 /**
- * Show the about dialog, gathering system info from Rust
+ * Show the about dialog, gathering system info from the server
  */
 export async function showAboutDialog() {
   if (!dialog) return;
@@ -66,14 +67,10 @@ export async function showAboutDialog() {
 async function gatherSystemInfo() {
   const info = {};
 
-  // Get info from Rust command
-  if (window.__TAURI__?.core) {
-    try {
-      const rustInfo = await window.__TAURI__.core.invoke("get_system_info");
-      Object.assign(info, rustInfo);
-    } catch (e) {
-      console.error("Failed to get system info from Rust:", e);
-    }
+  try {
+    Object.assign(info, await run("get_system_info"));
+  } catch (e) {
+    console.error("Failed to get system info:", e);
   }
 
   // Build date from env config
@@ -82,17 +79,10 @@ async function gatherSystemInfo() {
     info.buildDate = envConfig.build_timestamp;
   }
 
-  // Browser/WebView info from JS
-  info.userAgent = navigator.userAgent;
   info.screenWidth = window.screen.width;
   info.screenHeight = window.screen.height;
-  info.devicePixelRatio = window.devicePixelRatio;
-
-  // Extract WebView version from user agent
-  const webkitMatch = navigator.userAgent.match(/AppleWebKit\/([\d.]+)/);
-  if (webkitMatch) {
-    info.webViewVersion = `WebKit ${webkitMatch[1]}`;
-  }
+  info.scaleFactor = window.devicePixelRatio;
+  info.browser = navigator.userAgent.match(/Chrome\/(\d+)/)?.[1];
 
   return info;
 }
@@ -117,12 +107,12 @@ function renderInfo(el, info) {
   if (info.kernelVersion) {
     lines.push(`Kernel:    ${info.kernelVersion}`);
   }
-  lines.push(`Monitor:   ${info.monitorWidth || info.screenWidth} x ${info.monitorHeight || info.screenHeight}`);
-  if (info.scaleFactor && info.scaleFactor !== "1.00") {
+  lines.push(`Monitor:   ${info.screenWidth} x ${info.screenHeight}`);
+  if (info.scaleFactor !== 1) {
     lines.push(`Scale:     ${info.scaleFactor}x`);
   }
-  if (info.webViewVersion) {
-    lines.push(`WebView:   ${info.webViewVersion}`);
+  if (info.browser) {
+    lines.push(`Browser:   Chromium ${info.browser}`);
   }
   lines.push("");
 

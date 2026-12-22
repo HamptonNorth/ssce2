@@ -31,14 +31,14 @@ import { initColourPalette, selectColour } from "./ui/colour-palette.js";
 import { handlePasteFromClipboard, handleCopyToClipboard, handleFlatten, handleFlattenSelected } from "./clipboard.js";
 import { initToolbarEvents, setActiveTool } from "./ui/toolbar.js";
 import { initKeyboardShortcuts } from "./keyboard.js";
-import { newCanvas, openFile, handleFileSelect, loadImageFile, handleSave, handleSaveAs, handlePrint, handleUndo, handleRedo, updateUndoRedoButtons, setDirectoryConfig, saveAsSsce } from "./file-operations.js";
-import * as tauriBridge from "./tauri-bridge.js";
+import { newCanvas, openFile, loadFileFromPath, loadImageFile, handleSave, handleSaveAs, handlePrint, handleUndo, handleRedo, updateUndoRedoButtons, setDirectoryConfig, saveAsSsce } from "./file-operations.js";
+import * as bridge from "./bridge.js";
 import { initDialogs, showResizeDialog, showPrintDialog, showCombineDialog, showColourPickerDialog, showPastePositionDialog, showFrontMatterDialog, showViewSnapshotsDialog, updateViewSnapshotsButton, showBulkExportDialog } from "./ui/dialogs/index.js";
 import { initRecentFilesDialog, showRecentFilesDialog } from "./ui/dialogs/recent-files-dialog.js";
 import { initSearchLibraryDialog, showSearchLibraryDialog } from "./ui/dialogs/search-library-dialog.js";
 import { toggleZoom, updateZoomButton, recalculateZoom, initZoomResizeListener } from "./utils/zoom.js";
 import { initCanvasBackgroundToggle } from "./utils/canvas-background.js";
-import { loadConfig, getToolConfig, getSymbols, getSteps, updateWindowTitleWithBuildTime, getAutosaveConfig } from "./utils/config.js";
+import { loadConfig, getToolConfig, getSymbols, getSteps, showVersion, getAutosaveConfig } from "./utils/config.js";
 import { CanvasResizeHandles } from "./utils/canvas-resize-handles.js";
 import { initPropertyCards, showPropertyCard } from "./ui/property-cards/index.js";
 import { initSsceSession, addSnapshot, getSnapshots, setFrontMatter } from "./ssce-file-ops.js";
@@ -66,8 +66,7 @@ async function init() {
   try {
     await loadConfig();
     console.log("SSCE: Tool defaults loaded");
-    // Update window title with build timestamp if enabled in .env
-    updateWindowTitleWithBuildTime();
+    showVersion();
   } catch (err) {
     console.error("SSCE: Failed to load tool defaults, using fallbacks", err);
   }
@@ -91,7 +90,7 @@ async function init() {
     };
   }
 
-  // Configure directory defaults for Tauri file dialogs
+  // Configure directory defaults for file dialogs
   setDirectoryConfig({
     defaultOpenDir: state.config?.defaultOpenDir || state.config?.defaultPathImageLoad,
     defaultSaveDir: state.config?.defaultSaveDir || state.config?.defaultPathImageSave,
@@ -194,7 +193,6 @@ async function init() {
     handleUndo,
     handleRedo,
     showResizeDialog,
-    handleFileSelect,
     handleExportPng: () => handleExportPngCommand(updateStatusBar),
     handleExportJpg: () => handleExportJpgCommand(updateStatusBar),
     handleRecentFiles: () => showRecentFilesDialog(),
@@ -307,54 +305,23 @@ async function init() {
   // Set up beforeunload handler for unsaved changes warning
   window.addEventListener("beforeunload", handleBeforeUnload);
 
-  // Clamp window size to 90% of monitor (window-state plugin may have restored an oversized window)
-  await tauriBridge.clampWindowSize();
-
-  // Check if app was launched with a file argument (e.g., ssce2 /path/to/file.png)
-  if (window.__TAURI__?.core) {
-    try {
-      const filePath = await window.__TAURI__.core.invoke("get_cli_file_arg");
-      if (filePath) {
-        console.log("SSCE: CLI file argument:", filePath);
-        const { loadFileFromPath } = await import("./file-operations.js");
-        await loadFileFromPath(filePath, updateStatusBar);
-      } else {
-        // Check for --from-clipboard flag (screenshot-to-annotate workflow)
-        const fromClipboard = await window.__TAURI__.core.invoke("get_cli_from_clipboard");
-        if (fromClipboard) {
-          console.log("SSCE: Loading image from clipboard (--from-clipboard)");
-          handlePasteFromClipboard((file) => loadImageFile(file, updateStatusBar), showPastePositionDialog);
-        }
-      }
-    } catch (err) {
-      console.error("SSCE: Failed to check CLI args:", err);
-    }
-
-    // Listen for file open events from single-instance plugin
-    // (when a second instance is launched with a file, it passes the path to the running instance)
-    if (window.__TAURI__?.event) {
-      window.__TAURI__.event.listen("open-file", async (event) => {
-        const filePath = event.payload;
-        if (!filePath) return;
-
-        console.log("SSCE: Open file event from second instance:", filePath);
-
-        if (state.hasUnsavedChanges) {
-          const { showConfirmModal } = await import("./ui/dialogs/alert-confirm.js");
-          const proceed = await showConfirmModal("Unsaved Changes", "You have unsaved changes. Opening a new file will discard them.\n\nContinue?", { confirmText: "Open File", cancelText: "Cancel", type: "warning" });
-          if (!proceed) return;
-        }
-
-        try {
-          const { loadFileFromPath } = await import("./file-operations.js");
-          await loadFileFromPath(filePath, updateStatusBar);
-        } catch (err) {
-          console.error("SSCE: Failed to open file from event:", err);
-          showToast(`Failed to open file: ${err.message || err}`, "error");
-        }
-      });
-    }
+  // Open the file given on the command line (e.g. ssce2 /path/to/file.png)
+  try {
+    const filePath = await bridge.run("get_cli_file_arg");
+    if (filePath) await loadFileFromPath(filePath, updateStatusBar);
+  } catch (err) {
+    console.error("SSCE: Failed to open the command-line file:", err);
   }
+
+  // Open files passed on when SSCE2 is launched again
+  bridge.onOpenFile(async (filePath) => {
+    if (state.hasUnsavedChanges) {
+      const { showConfirmModal } = await import("./ui/dialogs/alert-confirm.js");
+      const proceed = await showConfirmModal("Unsaved Changes", "You have unsaved changes. Opening a new file will discard them.\n\nContinue?", { confirmText: "Open File", cancelText: "Cancel", type: "warning" });
+      if (!proceed) return;
+    }
+    await loadFileFromPath(filePath, updateStatusBar);
+  });
 
   console.log("SSCE: Initialization complete");
 }
@@ -719,8 +686,7 @@ function getSaveDirectory() {
  * @returns {Promise<string>} - Available filename
  */
 async function getAutoIncrementedFilename(directory, filename) {
-  // If no directory or not in Tauri, just return filename
-  if (!directory || !tauriBridge.isTauri()) {
+  if (!directory) {
     return filename;
   }
 
@@ -739,7 +705,7 @@ async function getAutoIncrementedFilename(directory, filename) {
   for (let attempt = 0; attempt < maxAttempts; attempt++) {
     try {
       const fullPath = `${directory}/${testFilename}`;
-      const exists = await tauriBridge.fileExists(fullPath);
+      const exists = await bridge.fileExists(fullPath);
 
       if (!exists) {
         return testFilename;

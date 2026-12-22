@@ -2,7 +2,7 @@
 
 A lightweight editor for annotating screenshots. SSCE2 is a single executable built with Bun: a small local server that opens the editor in a Chromium app window (no tabs or address bar).
 
-> **Status: in development.** The new Bun server is written, but the frontend is not connected to it yet, so the app is not usable. The features below describe the finished app. See the phases in [CLAUDE.md](CLAUDE.md). The Tauri version is [ssce-tauri](https://github.com/HamptonNorth/ssce-tauri).
+> **Status: in development.** The app runs in a browser tab with `bun run start`, but file dialogs and the app window are still to come. The features below describe the finished app. See the phases in [CLAUDE.md](CLAUDE.md). The Tauri version is [ssce-tauri](https://github.com/HamptonNorth/ssce-tauri).
 
 ## Features
 
@@ -153,6 +153,7 @@ ssce2/
 │   ├── js/            # app.js, canvas.js, layers.js, tools/, ui/, utils/
 │   └── css/
 ├── icons/             # Application icons
+├── scripts/           # Builds src/vendor (Tailwind CSS and libraries)
 ├── tests/             # unit/ (bun test) and e2e/ (Playwright)
 ├── CLAUDE.md          # Design, phases and development guidance
 └── HISTORY.md         # Development history
@@ -162,7 +163,7 @@ ssce2/
 
 ```bash
 bun run test       # Unit tests
-bun run test:e2e   # Playwright (first time: bunx playwright install chromium)
+bun run test:e2e   # Browser tests (first time: bunx playwright install chromium)
 ```
 
 Use `bun run test` rather than `bun test`: it runs the project's pinned Bun instead of your global one.

@@ -1,7 +1,7 @@
 /**
  * Configuration Management
  *
- * Loads defaults from config/defaults.js via Tauri command and merges with localStorage overrides.
+ * Loads defaults.json from the server and merges with localStorage overrides.
  * All tool options are defined in defaults.js; property cards expose user-editable subset.
  *
  * Future enhancements (arrowhead styles, double-ended arrows, etc.) should:
@@ -10,6 +10,8 @@
  * 3. Add UI controls to relevant property card
  */
 
+import { run } from "../bridge.js";
+
 const STORAGE_PREFIX = "ssce_tool_";
 
 let defaults = null;
@@ -17,15 +19,7 @@ let envConfig = null;
 let loaded = false;
 
 /**
- * Check if running in Tauri environment
- * @returns {boolean} True if running in Tauri
- */
-function isTauri() {
-  return typeof window !== "undefined" && window.__TAURI__ !== undefined;
-}
-
-/**
- * Load defaults from Tauri command (config/defaults.js)
+ * Load defaults.json (the user's own, or the bundled one) from the server
  * Call this once during app initialization
  * @returns {Promise<Object>} The loaded config
  */
@@ -33,26 +27,8 @@ export async function loadConfig() {
   if (loaded) return defaults;
 
   try {
-    if (isTauri()) {
-      // Load via Tauri command using global API (requires withGlobalTauri: true)
-      const invoke = window.__TAURI__.core.invoke;
-      console.log("SSCE Config: Loading defaults via Tauri...");
-      const jsonStr = await invoke("get_defaults_config");
-      defaults = JSON.parse(jsonStr);
-      console.log("SSCE Config: defaults loaded:", Object.keys(defaults));
-
-      // Also load environment config
-      console.log("SSCE Config: Loading env config...");
-      envConfig = await invoke("get_env_config");
-      console.log("SSCE Config: envConfig:", envConfig);
-    } else {
-      // Fallback for browser development (fetch from API if available)
-      const response = await fetch("/api/defaults");
-      if (!response.ok) {
-        throw new Error(`Failed to load config: ${response.status}`);
-      }
-      defaults = await response.json();
-    }
+    defaults = JSON.parse(await run("get_defaults_config"));
+    envConfig = await run("get_env_config");
     loaded = true;
     return defaults;
   } catch (error) {
@@ -80,18 +56,14 @@ export function getDefaultImageLoadPath() {
 }
 
 /**
- * Update window title and version display with build timestamp if enabled
+ * Show the version, or the build time if there is one, in the footer
  * Call after loadConfig()
  */
-export function updateWindowTitleWithBuildTime() {
-  if (envConfig?.show_build_timestamp && envConfig?.build_timestamp) {
-    document.title = `SSCE2 [${envConfig.build_timestamp}]`;
-    // Also update the version element in the footer
-    const versionEl = document.getElementById("app-version");
-    if (versionEl) {
-      versionEl.textContent = `Built: ${envConfig.build_timestamp}`;
-    }
-  }
+export function showVersion() {
+  if (!envConfig) return;
+  const { build_timestamp, version } = envConfig;
+  document.getElementById("app-version").textContent = build_timestamp ? `Built: ${build_timestamp}` : `v${version}`;
+  if (build_timestamp) document.title = `SSCE2 [${build_timestamp}]`;
 }
 
 /**
@@ -317,7 +289,7 @@ export function getPrintConfig() {
 
 /**
  * Save print settings to config file
- * Updates the defaults object and saves to user config via Tauri
+ * Updates the defaults object and saves to the user's config
  * @param {Object} printSettings - Print settings to save
  * @returns {Promise<void>}
  */
@@ -327,14 +299,10 @@ export async function savePrintConfig(printSettings) {
   // Update local defaults
   defaults.print = { ...defaults.print, ...printSettings };
 
-  // Save to user config via Tauri if available
-  if (isTauri()) {
-    try {
-      const invoke = window.__TAURI__.core.invoke;
-      await invoke("save_defaults_config", { data: JSON.stringify(defaults, null, 2) });
-    } catch (error) {
-      console.error("Failed to save print config:", error);
-    }
+  try {
+    await run("save_defaults_config", { data: JSON.stringify(defaults, null, 2) });
+  } catch (error) {
+    console.error("Failed to save print config:", error);
   }
 }
 

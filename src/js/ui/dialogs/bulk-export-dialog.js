@@ -5,7 +5,7 @@
  * with date filtering, ZIP archive support, and progress tracking.
  */
 
-import * as bridge from "../../tauri-bridge.js";
+import * as bridge from "../../bridge.js";
 import { CanvasManager } from "../../canvas.js";
 import { LayerManager } from "../../layers.js";
 import { deserialize } from "../../utils/ssce-format.js";

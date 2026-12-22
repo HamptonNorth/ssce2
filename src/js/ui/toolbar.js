@@ -94,7 +94,7 @@ function initSubmenus() {
  * @param {Object} handlers - Object containing all handler functions
  */
 export function initToolbarEvents(handlers) {
-  const { newCanvas, openFile, handleSave, handleSaveAs, handlePrint, toggleSaveToDefault, handleUndo, handleRedo, showResizeDialog, handleFileSelect } = handlers;
+  const { newCanvas, openFile, handleSave, handleSaveAs, handlePrint, toggleSaveToDefault, handleUndo, handleRedo, showResizeDialog } = handlers;
 
   // Initialize submenus with smart positioning
   initSubmenus();
@@ -315,8 +315,6 @@ export function initToolbarEvents(handlers) {
     showResizeDialog();
   });
 
-  // File input change handler
-  document.getElementById("file-input").addEventListener("change", handleFileSelect);
 }
 
 /**

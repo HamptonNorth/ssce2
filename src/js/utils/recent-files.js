@@ -8,8 +8,8 @@
  * - Full-Text Search: Search by filename, title, summary, keywords
  * - Date Filtering: Find files modified within a date range
  *
- * All database operations are performed via Tauri commands (Rust backend).
- * The Rust code handles the actual SQLite queries and FTS5 indexing.
+ * All database operations are commands run by the server (server/library.js).
+ * It handles the actual SQLite queries and FTS5 indexing.
  *
  * Database location:
  *   Linux:   ~/.config/ssce2/library.db
@@ -18,8 +18,9 @@
  * @module recent-files
  */
 
+import { run } from "../bridge.js";
+
 const DEFAULT_MAX_COUNT = 20;
-const invoke = window.__TAURI__?.core?.invoke;
 
 /**
  * @typedef {Object} RecentFile
@@ -41,13 +42,8 @@ const invoke = window.__TAURI__?.core?.invoke;
  * @returns {Promise<RecentFile[]>}
  */
 export async function getRecentFiles(limit = DEFAULT_MAX_COUNT) {
-  if (!invoke) {
-    console.warn("Tauri invoke not available, returning empty recent files");
-    return [];
-  }
-
   try {
-    const files = await invoke("db_get_recent_files", { limit });
+    const files = await run("db_get_recent_files", { limit });
     // Convert snake_case to camelCase for JS consumption
     return files.map((f) => ({
       id: f.id,
@@ -81,11 +77,6 @@ export async function getRecentFiles(limit = DEFAULT_MAX_COUNT) {
  */
 export async function addRecentFile(path, metadata = {}) {
   if (!path) return;
-  if (!invoke) {
-    console.warn("Tauri invoke not available");
-    return;
-  }
-
   // Only track .ssce files
   if (!path.toLowerCase().endsWith(".ssce")) return;
 
@@ -93,7 +84,7 @@ export async function addRecentFile(path, metadata = {}) {
   const now = new Date().toISOString();
 
   try {
-    const id = await invoke("db_upsert_file", {
+    const id = await run("db_upsert_file", {
       file: {
         path,
         filename,
@@ -118,11 +109,9 @@ export async function addRecentFile(path, metadata = {}) {
  * @returns {Promise<void>}
  */
 export async function updateLastOpened(path) {
-  if (!invoke) return;
-
   try {
     const timestamp = new Date().toISOString();
-    await invoke("db_update_last_opened", { path, timestamp });
+    await run("db_update_last_opened", { path, timestamp });
   } catch (err) {
     console.error("Failed to update last opened:", err);
   }
@@ -134,10 +123,8 @@ export async function updateLastOpened(path) {
  * @returns {Promise<void>}
  */
 export async function removeRecentFile(path) {
-  if (!invoke) return;
-
   try {
-    await invoke("db_remove_file", { path });
+    await run("db_remove_file", { path });
   } catch (err) {
     console.error("Failed to remove recent file:", err);
   }
@@ -153,13 +140,8 @@ export async function removeRecentFile(path) {
  * @returns {Promise<RecentFile[]>}
  */
 export async function searchFiles(params = {}) {
-  if (!invoke) {
-    console.warn("Tauri invoke not available");
-    return [];
-  }
-
   try {
-    const files = await invoke("db_search_files", {
+    const files = await run("db_search_files", {
       params: {
         query: params.query || null,
         from_date: params.fromDate || null,
@@ -194,13 +176,8 @@ export async function searchFiles(params = {}) {
  * @returns {Promise<number>} - Number of files indexed
  */
 export async function rebuildFromLibrary(libraryPath) {
-  if (!invoke) {
-    console.warn("Tauri invoke not available");
-    return 0;
-  }
-
   try {
-    const count = await invoke("db_rebuild_from_library", { libraryPath });
+    const count = await run("db_rebuild_from_library", { libraryPath });
     return count;
   } catch (err) {
     console.error("Failed to rebuild library:", err);

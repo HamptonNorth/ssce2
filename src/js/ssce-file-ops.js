@@ -2,7 +2,7 @@
  * SSCE File Operations
  *
  * Client-side functions for .ssce file metadata and session management.
- * Actual file I/O is handled by file-operations.js via tauri-bridge.js
+ * Actual file I/O is handled by file-operations.js via bridge.js
  */
 
 import { state, modules } from "./state.js";

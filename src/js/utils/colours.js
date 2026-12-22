@@ -18,7 +18,7 @@ export async function loadColours() {
 
   // Build config object matching expected structure
   return {
-    // Paths from defaults.json (~ expanded by Rust backend)
+    // Paths from defaults.json (~ expanded by the server)
     defaultPathImageLoad: defaults?.paths?.defaultImageLoad || null,
     defaultPathImageSave: defaults?.paths?.defaultImageSave || null,
 

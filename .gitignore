@@ -3,6 +3,7 @@ node_modules/
 
 # Build outputs
 /dist/
+/test-results/
 
 # Build-time generated files
 src/config/build-time.txt
