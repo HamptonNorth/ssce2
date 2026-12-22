@@ -35,13 +35,14 @@ export async function run(name, args = {}, fetchOptions = {}) {
 }
 
 /**
- * Listen for files opened by launching SSCE2 again
+ * Listen for SSCE2 being launched again, perhaps with a file to open
  * @param {Function} handler - Called with the file path
  */
 export function onOpenFile(handler) {
   const socket = new WebSocket(`ws://${location.host}/events`);
   socket.onmessage = ({ data }) => {
     const { event, payload } = JSON.parse(data);
+    window.focus(); // The server raises the window where this isn't enough
     if (event === "open-file") handler(payload);
   };
   socket.onclose = () => setTimeout(() => onOpenFile(handler), 2000);

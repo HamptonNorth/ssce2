@@ -41,7 +41,7 @@ export const test = base.extend({
       const env = { ...process.env, HOME: home, SSCE2_PORT: String(48100 + info.parallelIndex) };
       delete env.XDG_CONFIG_HOME;
       delete env.XDG_CACHE_HOME;
-      const server = spawn(APP[0], [...APP.slice(1), ...args], { env });
+      const server = spawn(APP[0], [...APP.slice(1), "--no-window", ...args], { env });
       servers.push(server);
       const link = await new Promise((resolve, reject) => {
         let output = "";
@@ -67,7 +67,7 @@ export const test = base.extend({
     expect(problems).toEqual([]);
   },
 
-  /** Native dialogs arrive in phase 4. Until then, choose(path) sets what the next one returns. */
+  /** Stands in for the native dialogs: choose(path) sets what the next one returns. */
   choose: async ({ page }, use) => {
     let answer = null;
     const asked = [];

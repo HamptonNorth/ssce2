@@ -78,7 +78,7 @@ Each tool displays a slide-down settings panel with tool-specific options:
 
 ## Requirements
 
-- To run: a Chromium-based browser (Brave, Chrome, Chromium or Edge). On KDE, `kdialog` for file dialogs.
+- To run: a Chromium-based browser (Brave, Chrome, Chromium or Edge). On Linux, `kdialog` (KDE) or `zenity` (GNOME) for file dialogs.
 - To develop: any recent [Bun](https://bun.com). `bun install` fetches the exact version the project uses.
 
 ```bash
@@ -87,6 +87,18 @@ cd ssce2
 bun install
 bun run test
 ```
+
+## Install (Linux)
+
+There are no packages yet, so install from source:
+
+```bash
+bun run install:app
+```
+
+This puts SSCE2 in the application menu and in "Open With" for images, and makes it the default for `.ssce` files. Your default image viewer stays the same. `bun run uninstall:app` removes it and keeps your settings and drawings.
+
+**Capture Area** selects part of the screen and opens it in SSCE2. Right-click SSCE2 in the menu to use it. To give it a key on KDE, open System Settings > Keyboard > Shortcuts, add the application SSCE2, and set a shortcut for "Capture Area".
 
 ## Configuration
 
@@ -152,9 +164,10 @@ ssce2/
 │   ├── config/        # defaults.json: default settings
 │   ├── js/            # app.js, canvas.js, layers.js, tools/, ui/, utils/
 │   └── css/
+├── desktop/           # Menu entry, file type and capture script
 ├── icons/             # Application icons
-├── scripts/           # Builds src/vendor (Tailwind CSS and libraries)
-├── tests/             # unit/ (bun test) and e2e/ (Playwright)
+├── scripts/           # Installer, and builds src/vendor (Tailwind CSS and libraries)
+├── tests/             # unit/ (bun test), e2e/ (Playwright) and desktop/ (needs KDE)
 ├── CLAUDE.md          # Design, phases and development guidance
 └── HISTORY.md         # Development history
 ```
@@ -164,6 +177,7 @@ ssce2/
 ```bash
 bun run test       # Unit tests
 bun run test:e2e   # Browser tests (first time: bunx playwright install chromium)
+bun run test:desktop   # The installed app on an invisible KDE desktop
 ```
 
 Use `bun run test` rather than `bun test`: it runs the project's pinned Bun instead of your global one.

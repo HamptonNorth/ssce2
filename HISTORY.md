@@ -36,6 +36,14 @@ SSCE2 is forked from ssce-tauri at commit `d1519eb`, replacing Tauri with a Bun 
 - Classes renamed to match (for example `rounded` is now `rounded-sm`), and the layout is unchanged
 - Colours are Tailwind 4's, so blues, reds and yellows are slightly stronger; `app.css` now uses them by name
 
+### Phase 4: Desktop integration
+- The app opens in its own window, and ends when that window closes; its size is remembered
+- Launching it again passes the file to the open window and brings it to the front
+- File dialogs use kdialog or zenity
+- `bun run install:app` adds the menu entry, icons and `.ssce` file type for the current user
+- "Capture Area" selects part of the screen with Spectacle and opens it in SSCE2
+- Desktop tests use the installed app on an invisible KDE desktop, with real keys and mouse
+
 ---
 
 *Everything below is the history of the Tauri version.*

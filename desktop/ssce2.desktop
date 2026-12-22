@@ -1,0 +1,17 @@
+[Desktop Entry]
+Type=Application
+Name=SSCE2
+GenericName=Screenshot Editor
+Comment=Annotate screenshots and images
+Exec="@BIN@/ssce2" %f
+Icon=ssce2
+Terminal=false
+Categories=Graphics;2DGraphics;RasterGraphics;
+Keywords=screenshot;capture;annotate;arrow;
+MimeType=application/x-ssce;image/png;image/jpeg;image/gif;image/webp;image/bmp;
+StartupWMClass=@WINDOW@
+Actions=capture;
+
+[Desktop Action capture]
+Name=Capture Area
+Exec="@BIN@/ssce2-capture"

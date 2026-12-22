@@ -1,0 +1,23 @@
+#!/bin/bash
+# Select an area of the screen and open it in SSCE2.
+# The .desktop file offers this as "Capture Area", so KDE can give it a keyboard shortcut.
+
+# SSCE2 copies the image when it opens it, so captures only need to last a few days
+folder="${XDG_CACHE_HOME:-$HOME/.cache}/ssce2/captures"
+mkdir -p "$folder"
+find "$folder" -name 'capture_*.png' -mtime +7 -delete
+file="$folder/capture_$(date +%F_%H-%M-%S).png"
+
+if command -v spectacle >/dev/null; then
+  spectacle --region --background --nonotify --output "$file"
+elif command -v gnome-screenshot >/dev/null; then
+  gnome-screenshot --area --file="$file"
+else
+  echo "Install spectacle or gnome-screenshot to capture the screen." >&2
+  exit 1
+fi
+
+# There is no file if the capture was cancelled
+if [ -s "$file" ]; then
+  exec "$(dirname "$(readlink -f "$0")")/ssce2" "$file"
+fi

@@ -9,7 +9,7 @@ export const PNG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAA
 /** A temporary folder for one test file, with all of SSCE2's own folders moved inside it. */
 export function sandbox() {
   const dir = mkdtempSync(join(tmpdir(), "ssce2-unit-"));
-  const changed = { XDG_CONFIG_HOME: join(dir, "config"), XDG_CACHE_HOME: join(dir, "cache"), APPDATA: join(dir, "config"), LOCALAPPDATA: join(dir, "cache") };
+  const changed = { XDG_CONFIG_HOME: join(dir, "config"), XDG_CACHE_HOME: join(dir, "cache"), XDG_RUNTIME_DIR: join(dir, "run"), APPDATA: join(dir, "config"), LOCALAPPDATA: join(dir, "cache") };
   const saved = {};
   beforeAll(() => {
     for (const key in changed) {

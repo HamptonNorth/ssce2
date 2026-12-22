@@ -1,14 +1,20 @@
 import { afterAll, expect, test } from "bun:test";
+import { statSync } from "node:fs";
 import { request } from "node:http";
+import { join } from "node:path";
 import { createCommands } from "../../../server/commands.js";
 import { startServer } from "../../../server/http.js";
+import { announce, handOver, retire } from "../../../server/instance.js";
+import { runtimeDir } from "../../../server/paths.js";
 import { sandbox, WEB_DIR } from "./helpers.js";
 
 sandbox();
 const commands = { echo: (args) => args, fail: () => { throw new Error("Went wrong"); }, nothing: () => {} };
-const server = startServer({ port: 0, webDir: WEB_DIR, commands });
+const opened = [];
+const server = startServer({ port: 0, webDir: WEB_DIR, commands, onOpen: (path) => opened.push(path) });
 afterAll(() => server.stop());
-const { origin, launchUrl } = server;
+const { origin } = server;
+const launchUrl = server.newLaunchUrl();
 
 const launch = await fetch(launchUrl, { redirect: "manual" });
 const setCookie = launch.headers.get("set-cookie");
@@ -74,7 +80,7 @@ test("a command-line file is handed out once", () => {
 
 test("events reach the open page, and only the app can listen", async () => {
   const url = `${origin.replace("http", "ws")}/events`;
-  expect(server.send("open-file", "/early.png")).toBe(false);
+  expect(server.hasPage()).toBe(false);
 
   const refused = new WebSocket(url, { headers: { origin } }); // No cookie
   expect(await new Promise((resolve) => ((refused.onopen = () => resolve("open")), (refused.onerror = () => resolve("refused"))))).toBe("refused");
@@ -83,7 +89,24 @@ test("events reach the open page, and only the app can listen", async () => {
   await new Promise((resolve) => (page.onopen = resolve));
   const message = new Promise((resolve) => (page.onmessage = (e) => resolve(JSON.parse(e.data))));
   await Bun.sleep(20);
-  expect(server.send("open-file", "/a é.png")).toBe(true);
+  expect(server.hasPage()).toBe(true);
+  server.send("open-file", "/a é.png");
   expect(await message).toEqual({ event: "open-file", payload: "/a é.png" });
   page.close();
+});
+
+test("a second launch hands over its file, and needs the secret", async () => {
+  const port = Number(new URL(origin).port);
+  announce(port, "wrong");
+  expect(await handOver(port, "/a é.png", 150)).toBe(false);
+  announce(port, server.instanceSecret);
+  expect(await handOver(port, "/a é.png")).toBe(true);
+  expect(await handOver(port, null)).toBe(true);
+  expect(opened).toEqual(["/a é.png", null]);
+  expect(statSync(join(runtimeDir(), `ssce2-${port}.secret`)).mode & 0o777).toBe(0o600);
+
+  // A web page has an origin, so it is refused even with the secret
+  const headers = { origin, authorization: `Bearer ${server.instanceSecret}` };
+  expect((await fetch(`${origin}/instance/open`, { method: "POST", body: "{}", headers })).status).toBe(403);
+  retire(port);
 });

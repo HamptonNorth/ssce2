@@ -1,0 +1,263 @@
+// Installs the compiled app and uses it on a real but invisible desktop: its own KWin, D-Bus,
+// home folder and clipboard, so nothing here touches your session. Needs KDE and a browser.
+//   bun run test:desktop            KEEP=1 keeps the logs and screenshots
+import { chromium } from "@playwright/test";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { findBrowser, windowId } from "../../server/window.js";
+import { connectInput } from "./input.js";
+
+const ROOT = join(import.meta.dir, "../..");
+const PARTS = ["window", "maximised", "dialogs", "capture"]; // Independent, so they run at the same time
+
+async function until(what, fn, ms = 10000) {
+  for (const end = Date.now() + ms; Date.now() < end; await Bun.sleep(100)) {
+    const value = await Promise.resolve().then(fn).catch(() => null);
+    if (value) return value;
+  }
+  throw new Error(`Timed out waiting for ${what}`);
+}
+
+/** Stop everything started inside a test's home folder. The app and its browser outlive the desktop. */
+function stopAll(home) {
+  for (const pid of readdirSync("/proc").filter((name) => /^\d+$/.test(name))) {
+    try {
+      if (readFileSync(`/proc/${pid}/environ`, "utf8").split("\0").includes(`HOME=${home}`)) process.kill(Number(pid));
+    } catch {} // Another user's, or already gone
+  }
+}
+
+/** Start a desktop and run one part of this file inside it */
+async function runPart(part) {
+  const home = mkdtempSync(join(tmpdir(), "ssce2-desktop-"));
+  mkdirSync(join(home, "run"), { mode: 0o700 });
+  const env = {
+    ...process.env, HOME: home, XDG_RUNTIME_DIR: join(home, "run"), XDG_CONFIG_HOME: join(home, ".config"),
+    XDG_DATA_HOME: join(home, ".local/share"), XDG_CACHE_HOME: join(home, ".cache"), XDG_CURRENT_DESKTOP: "KDE",
+    KWIN_WAYLAND_NO_PERMISSION_CHECKS: "1", KWIN_SCREENSHOT_NO_PERMISSION_CHECKS: "1", PART: part,
+  };
+  for (const key of ["DISPLAY", "WAYLAND_DISPLAY", "DBUS_SESSION_BUS_ADDRESS", "XAUTHORITY", "XDG_ACTIVATION_TOKEN"]) delete env[key];
+  const log = join(home, "test.log");
+  const started = performance.now();
+  const desktop = Bun.spawn(
+    ["dbus-run-session", "--", "kwin_wayland", "--virtual", "--no-lockscreen", "--no-global-shortcuts", "--width", "1600", "--height", "1000",
+      "--socket", "wayland-test", "--exit-with-session", `${process.execPath} ${import.meta.path}`],
+    { env, stdout: "ignore", stderr: Bun.file(join(home, "kwin.log")), timeout: 60000 },
+  );
+  const text = () => (existsSync(log) ? readFileSync(log, "utf8") : "");
+  while (desktop.exitCode === null && !/^(DONE|FAIL)/m.test(text())) await Bun.sleep(100);
+  desktop.kill();
+  await desktop.exited;
+  stopAll(home);
+  await Bun.sleep(500);
+  const passed = /^DONE/m.test(text());
+  console.log(`== ${part} (${((performance.now() - started) / 1000).toFixed(1)}s)\n${text()}${/^(DONE|FAIL)/m.test(text()) ? "" : "FAIL  did not finish\n"}`);
+  if (process.env.KEEP) console.log(`Kept ${home}\n`);
+  else rmSync(home, { recursive: true, force: true, maxRetries: 5 });
+  return passed;
+}
+
+if (!process.env.PART) {
+  const passed = await Promise.all(PARTS.map(runPart));
+  process.exit(passed.every(Boolean) ? 0 : 1);
+}
+
+// ---------------------------------------------------------------------------
+// From here on, inside the invisible desktop
+// ---------------------------------------------------------------------------
+const { HOME, PART, XDG_RUNTIME_DIR, XDG_DATA_HOME } = process.env;
+const PORT = 48300 + PARTS.indexOf(PART) * 2;
+const DEBUG_PORT = PORT + 1;
+const APP = join(HOME, ".local/bin/ssce2");
+const secretFile = join(XDG_RUNTIME_DIR, `ssce2-${PORT}.secret`);
+const env = { ...process.env, SSCE2_PORT: String(PORT), SSCE2_BROWSER_ARGS: `--remote-debugging-port=${DEBUG_PORT} --ozone-platform=wayland` };
+const write = (line) => writeFileSync(join(HOME, "test.log"), `${line}\n`, { flag: "a" });
+const check = (name, ok, details = "") => {
+  if (!ok) throw new Error(`${name} ${details}`);
+  write(`ok    ${name}`);
+};
+const launch = (...args) => Bun.spawn([APP, ...args], { env, stdout: Bun.file(join(HOME, `app-${Date.now()}.log`)), stderr: Bun.file(join(HOME, `app-${Date.now()}.err`)) });
+const screenshot = (name) => process.env.KEEP && Bun.spawn(["spectacle", "-bnfo", join(HOME, `${name}.png`)], { stdout: "ignore", stderr: "ignore", timeout: 5000 }).exited;
+
+/** Run code in KWin and return what it passes to answer() */
+async function kwin(code) {
+  const name = `test${Math.random()}`;
+  const file = join(HOME, `${name}.js`);
+  writeFileSync(file, `const answer = (v) => console.warn("${name}=" + JSON.stringify(v));\n${code}`);
+  const call = (path, iface, ...args) => Bun.spawnSync(["busctl", "--user", "call", "org.kde.KWin", path, `org.kde.kwin.${iface}`, ...args]).stdout.toString();
+  const id = call("/Scripting", "Scripting", "loadScript", "ss", file, name).trim().split(" ")[1];
+  call(`/Scripting/Script${id}`, "Script", "run");
+  const line = await until("KWin's answer", () => readFileSync(join(HOME, "kwin.log"), "utf8").match(new RegExp(`${name}=(.*)`)));
+  call("/Scripting", "Scripting", "unloadScript", "s", name);
+  return JSON.parse(line[1]);
+}
+const windows = () => kwin(`answer(workspace.windowList().map((w) => ({ id: w.desktopFileName, active: w === workspace.activeWindow, width: w.width, height: w.height })));`);
+const active = async () => (await windows()).find((w) => w.active)?.id;
+
+/** Wait for the app's page, getting past the browser's own welcome screen */
+async function openPage() {
+  const browser = await until("the browser", () => chromium.connectOverCDP(`http://127.0.0.1:${DEBUG_PORT}`), 20000);
+  const page = await until("the app's page", async () => {
+    for (const p of browser.contexts()[0].pages()) {
+      if (p.url().startsWith(`http://127.0.0.1:${PORT}`)) return p;
+      const proceed = p.getByText(/Proceed with Origin for free/).first();
+      if (await proceed.isVisible()) await proceed.click();
+    }
+  }, 20000);
+  await until("the app to start", () => page.evaluate(() => import("/js/state.js").then((m) => !!m.modules.selectTool)));
+  return { browser, page };
+}
+const title = (page, name) => until(`${name} to open`, () => page.evaluate((n) => document.getElementById("filename").textContent === n, name));
+
+const parts = {
+  async window() {
+    const first = join(HOME, "first.png");
+    const second = join(HOME, "a é second.png");
+    copyFileSync(join(ROOT, "icons/128x128.png"), first);
+    copyFileSync(join(ROOT, "icons/64x64.png"), second);
+
+    let app = launch(first);
+    let { browser, page } = await openPage();
+    await title(page, "first.png");
+    check("opens a window with the file it was given", true);
+
+    const id = windowId(findBrowser());
+    const mine = (await windows()).find((w) => w.id === id);
+    const entry = readFileSync(join(XDG_DATA_HOME, "applications/ssce2.desktop"), "utf8");
+    check("the window belongs to the menu entry", mine && entry.includes(`StartupWMClass=${id}\n`), JSON.stringify(await windows()));
+    check("the window has a sensible size", mine.width === 1400 && mine.height >= 850, `${mine.width}x${mine.height}`);
+    await screenshot("window");
+
+    const other = Bun.spawn(["kdialog", "--msgbox", "Another window"], { stdout: "ignore", stderr: "ignore" });
+    await until("the other window", async () => (await active()) === "org.kde.kdialog");
+    let again = launch(second);
+    check("a second launch exits", (await again.exited) === 0);
+    await title(page, "a é second.png");
+    await until("the window to come to the front", async () => (await active()) === id);
+    check("its file opens in the first window, which comes to the front", (await windows()).filter((w) => w.id === id).length === 1);
+
+    await kwin(`workspace.activeWindow = workspace.windowList().find((w) => w.desktopFileName === "org.kde.kdialog"); answer(1);`);
+    await until("the other window", async () => (await active()) === "org.kde.kdialog");
+    again = launch();
+    await again.exited;
+    await until("the window to come to the front", async () => (await active()) === id);
+    check("launching without a file also brings it to the front", true);
+    other.kill();
+
+    await kwin(`const w = workspace.windowList().find((w) => w.desktopFileName === "${id}"); w.frameGeometry = { x: 50, y: 40, width: 1210, height: 777 }; answer(1);`);
+    await until("the new size", () => page.evaluate(() => innerWidth === 1210 || outerWidth === 1210));
+    await page.evaluate(() => localStorage.setItem("test", "kept"));
+    await Bun.sleep(500);
+    await kwin(`workspace.windowList().find((w) => w.desktopFileName === "${id}").closeWindow(); answer(1);`);
+    check("closing the window ends SSCE2", (await Promise.race([app.exited, Bun.sleep(8000)])) === 0);
+    check("and removes its secret", !existsSync(secretFile));
+    await browser.close().catch(() => {});
+
+    app = launch();
+    ({ browser, page } = await openPage());
+    const reopened = (await windows()).find((w) => w.id === id);
+    check("the size and preferences are remembered", reopened.width === 1210 && (await page.evaluate(() => localStorage.getItem("test"))) === "kept", `${reopened.width}x${reopened.height}`);
+
+    app.kill();
+    await app.exited;
+    await until("the window to close", async () => !(await windows()).some((w) => w.id === id));
+    check("stopping SSCE2 closes the window", true);
+  },
+
+  async maximised() {
+    const id = windowId(findBrowser());
+    const fillsScreen = () => until("the window to fill the screen", async () => (await windows()).find((w) => w.id === id)?.width === 1600);
+    let app = launch();
+    const { browser } = await openPage();
+    await kwin(`workspace.windowList().find((w) => w.desktopFileName === "${id}").setMaximize(true, true); answer(1);`);
+    await fillsScreen();
+    await Bun.sleep(500);
+    await kwin(`workspace.windowList().find((w) => w.desktopFileName === "${id}").closeWindow(); answer(1);`);
+    await app.exited;
+    await browser.close().catch(() => {});
+    app = launch();
+    await openPage();
+    await fillsScreen();
+    check("a maximised window is remembered", true);
+    app.kill();
+    await app.exited;
+  },
+
+  async dialogs() {
+    const { press } = await connectInput(join(XDG_RUNTIME_DIR, "wayland-test"));
+    const app = launch(join(ROOT, "icons/128x128.png"));
+    const { page } = await openPage();
+    await title(page, "128x128.png");
+    const covered = () => page.evaluate(() => !!document.querySelector(".dialog-cover"));
+    const dialogOpen = () => until("the file dialog", async () => (await covered()) && (await active()) === "org.kde.kdialog");
+    const dialogClosed = () => until("the file dialog to close", async () => !(await covered()));
+
+    await press("ctrl", "o");
+    await dialogOpen();
+    await Bun.sleep(500);
+    await screenshot("open");
+    await press("esc");
+    await dialogClosed();
+    check("Ctrl+O shows a file dialog in front, and Escape cancels it", true);
+
+    await press("ctrl", "s");
+    await dialogOpen();
+    await Bun.sleep(1000);
+    await screenshot("save");
+    await press("enter");
+    await dialogClosed();
+    await title(page, "128x128.ssce");
+    const saved = [...new Bun.Glob("Pictures/**/128x128.ssce").scanSync(HOME)];
+    check("Ctrl+S saves under the suggested name", saved.length === 1, saved.join());
+
+    await press("ctrl", "o");
+    await dialogOpen();
+    await kwin(`workspace.windowList().find((w) => w.desktopFileName === "${windowId(findBrowser())}").closeWindow(); answer(1);`);
+    check("closing the window ends SSCE2", (await Promise.race([app.exited, Bun.sleep(8000)])) === 0);
+    await until("the file dialog to close", async () => !(await windows()).some((w) => w.id === "org.kde.kdialog"));
+    check("and closes an open file dialog", true);
+  },
+
+  async capture() {
+    const { press, drag } = await connectInput(join(XDG_RUNTIME_DIR, "wayland-test"));
+    const captures = join(HOME, ".cache/ssce2/captures");
+    const app = launch();
+    const { page } = await openPage();
+
+    const capture = () => Bun.spawn([`${APP}-capture`], { env, stdout: "ignore", stderr: Bun.file(join(HOME, "capture.err")) });
+    const selecting = () => until("the capture screen", async () => /spectacle/.test(await active()), 15000);
+    let script = capture();
+    await selecting();
+    await Bun.sleep(700);
+    await press("esc");
+    await Promise.race([script.exited, Bun.sleep(8000)]);
+    check("Escape cancels a capture", script.exitCode !== null && readdirSync(captures).length === 0);
+
+    script = capture();
+    await selecting();
+    await Bun.sleep(700);
+    await drag([200, 200], [500, 400]);
+    await Bun.sleep(300);
+    await press("enter");
+    check("a capture finishes", (await Promise.race([script.exited, Bun.sleep(10000)])) === 0);
+    const [name] = readdirSync(captures);
+    await title(page, name);
+    const size = await page.evaluate(() => { const c = document.getElementById("main-canvas"); return [c.width, c.height]; });
+    check("and opens in SSCE2 at the size selected", Math.abs(size[0] - 300) < 5 && Math.abs(size[1] - 200) < 5, size.join("x"));
+    await until("the window to come to the front", async () => (await active()) === windowId(findBrowser()));
+    check("which comes to the front", true);
+    app.kill();
+    await app.exited;
+  },
+};
+
+try {
+  const install = Bun.spawnSync([process.execPath, join(ROOT, "scripts/install.js")], { env: process.env });
+  check("installs", install.exitCode === 0, install.stderr.toString());
+  await parts[PART]();
+  write("DONE");
+} catch (err) {
+  await screenshot("failure");
+  write(`FAIL  ${err.message}`);
+}

@@ -8,18 +8,21 @@ SSCE2 (Simple Screen Capture Editor) annotates screenshots. It is a fork of `../
 - **Backend**: Bun 1.5 (JavaScript)
 - **Platforms**: Linux first (KDE Wayland is the main machine), then Windows and macOS
 
-**Current state: phase 3 done.** The app works in a browser tab: run `bun run start` and open the printed link. File dialogs do not work yet, so Open and Save As show an error. The app window is also still to come.
+**Current state: phase 4 done.** On Linux the app runs in its own window and can be installed with `bun run install:app`. There are no packages or releases yet, and Windows and macOS are untested.
 
 ## Commands
 
 ```bash
 bun install          # Also installs the pinned Bun 1.5.0 in node_modules
-bun run start        # Start the server and print a link that works once
+bun run start        # Open the app from source. Add --no-window to print a link instead.
 bun run build        # Compile to dist/ssce2
+bun run install:app  # Compile, then install for this user (menu entry, icons, .ssce file type)
+bun run uninstall:app
 bun run css          # Rebuild tailwind.css after using a class for the first time
 bun run vendor       # Rebuild all of src/vendor after changing a library version
 bun run test         # Unit tests
 bun run test:e2e     # Browser tests, each with its own server and home folder
+bun run test:desktop # Installs and uses the app on an invisible KDE desktop. Needs KDE; run before a release.
 ```
 
 Browser tests can use an installed browser, and can test the compiled app:
@@ -33,10 +36,13 @@ The global Bun may be older. `bun run` does not switch to the pinned version, so
 ## Structure
 
 ```
-main.js              Entry point
+main.js              Entry point: startup, single instance, shutdown
 server/              Backend
   http.js            Web server, sign-in and request checks
   commands.js        Collects every command the frontend can call
+  window.js          Finds the browser; opens, closes and raises the window
+  instance.js        Hands a second launch over to the running copy
+  dialogs.js         kdialog and zenity
   files.js config.js autosave.js library.js bulk-export.js system.js
   paths.js           Where settings and cache live
 src/                 Frontend, served as is
@@ -48,8 +54,9 @@ src/                 Frontend, served as is
   js/tools/ ui/ utils/
   config/defaults.json   Default settings
   vendor/            Generated: Tailwind CSS, Lit, Marked. Do not edit.
+desktop/             .desktop file, .ssce file type and capture script, installed by scripts/install.js
 icons/               App icons
-tests/unit, tests/e2e
+tests/unit, tests/e2e, tests/desktop
 ```
 
 ## Design decisions
@@ -60,7 +67,11 @@ tests/unit, tests/e2e
 - **Fixed port on 127.0.0.1** (47616; `SSCE2_PORT` overrides it for testing): `localStorage` belongs to the origin, so a changing port would lose preferences.
 - **Single instance**: a second launch sends its file to the running copy, authorised by a secret in a user-only (0600) file in `$XDG_RUNTIME_DIR`.
 - **Security**: the server can read and write the user's files, so every request must pass a Host check, an Origin check and a session cookie. The cookie is set by a one-time launch token.
-- **File dialogs**: `kdialog` or `zenity` on Linux, PowerShell on Windows, `osascript` on macOS.
+- **Window ID**: Chromium ignores `--class` for app windows and builds the ID from the URL, as in `brave-127.0.0.1__ssce2-Default`. `install.js` puts it in the `.desktop` file as `StartupWMClass`, so reinstall after changing browser. Only the Brave prefix has been checked.
+- **Raising the window**: Wayland ignores `window.focus()` from the background, so on KDE a short KWin script raises it. On GNOME the user may only get a "ready" notification.
+- **Window size**: Chromium saves it but does not restore it for `127.0.0.1`, so `window.js` reads it from the browser profile.
+- **File dialogs**: `kdialog` or `zenity` on Linux. PowerShell on Windows and `osascript` on macOS come in phase 5.
+- **Screen capture**: `ssce2-capture` runs Spectacle and opens the result. The `.desktop` file offers it as an action, so KDE can assign it a shortcut.
 - **Clipboard**: browser APIs. Ctrl+V reads the paste event, which needs no permission prompt; the menu item uses `navigator.clipboard.read()`, which prompts once.
 - **Build**: `bun compile --trim`, with `--no-aot` as the fallback. `bun compile` is experimental and only builds for the platform it runs on.
 - **User data**: settings and library in `~/.config/ssce2/`, separate from ssce-tauri. The `.ssce` format is unchanged.
@@ -73,7 +84,7 @@ tests/unit, tests/e2e
 - `delete_autosave` runs while the window closes, so its `fetch` needs `keepalive: true`.
 - Brave Origin shows a welcome screen once per new profile; the app window opens after it.
 - An app window receives Ctrl+N; an ordinary tab does not. Playwright's simulated keys do not show this difference. The prototype's `test/keys.js` sends real key presses.
-- Not checked: whether a second launch brings the window to the front on Wayland, and printing to paper.
+- Not checked: printing to paper.
 
 ## Phases
 
@@ -81,6 +92,6 @@ tests/unit, tests/e2e
 1. **Fork** - done: Tauri removed, Bun pinned, renamed
 2. **Server** - done: 34 of the 37 Rust commands ported. `clamp_window_size`, `read_clipboard_image_gtk` and `get_cli_from_clipboard` are dropped.
 3. **Frontend** - done: `bridge.js` replaces the Tauri API, and Tailwind, Lit and Marked are bundled.
-4. **Desktop integration**: window launcher, single instance (the page side is ready: `server.send("open-file", path)`), the commands `dialog_open`, `dialog_save` and `dialog_folder` (then remove the exception in `tests/unit/frontend.test.js`), `.desktop` file, and `ssce-capture.sh` (still calls the Tauri Flatpak).
-5. **Package and release**: Linux, then Windows and macOS on their own CI runners. Write the installation section of the user guide.
+4. **Desktop integration** - done for Linux: app window, single instance, file dialogs, installer, `.desktop` file and Spectacle capture.
+5. **Package and release**: Linux, then Windows and macOS on their own CI runners. Those two also need their file dialogs and browser locations. Snap Chromium cannot use a profile in `~/.local/share`, so it needs a different folder. Write the installation section of the user guide.
 6. **Switch over** from ssce-tauri.

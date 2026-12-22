@@ -1,18 +1,29 @@
-// SSCE2 entry point. Usage: ssce2 [file]
+// SSCE2 entry point. Usage: ssce2 [--no-window] [file]
+//   --no-window   Print a link to open in a browser instead of opening the app window
 import { existsSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { createCommands } from "./server/commands.js";
+import { closeDialog, showError } from "./server/dialogs.js";
 import { startServer } from "./server/http.js";
+import { announce, handOver, retire } from "./server/instance.js";
 import { expandHome } from "./server/paths.js";
+import { closeWindow, openWindow, raiseWindow } from "./server/window.js";
 
 // Fixed, because saved preferences (localStorage) belong to the port. The override is for testing.
 const PORT = Number(process.env.SSCE2_PORT) || 47616;
 const webDir = join(import.meta.dir, "src");
+const noWindow = process.argv.includes("--no-window");
+
+/** Report an error, in a dialog if SSCE2 was not started from a terminal */
+async function report(message) {
+  console.error(message);
+  if (!noWindow && !process.stderr.isTTY) await showError(message).catch(() => {});
+}
 
 const arg = process.argv.slice(2).find((a) => !a.startsWith("-"));
 const file = arg ? resolve(expandHome(arg)) : null;
 if (file && !existsSync(file)) {
-  console.error(`File not found: ${file}`);
+  await report(`File not found: ${file}`);
   process.exit(1);
 }
 
@@ -20,21 +31,73 @@ if (file && !existsSync(file)) {
 const commands = {};
 let server;
 try {
-  server = startServer({ port: PORT, webDir, commands });
+  server = startServer({ port: PORT, webDir, commands, onPage, onOpen });
 } catch (err) {
-  console.error(`Could not start on port ${PORT}. Is SSCE2 already running? (${err.message})`);
+  if (await handOver(PORT, file)) process.exit(0);
+  await report(`SSCE2 could not start, because another program is using port ${PORT}. (${err.message})`);
   process.exit(1);
 }
 const backend = createCommands(webDir, file);
 Object.assign(commands, backend.commands);
+announce(PORT, server.instanceSecret);
 
-for (const signal of ["SIGINT", "SIGTERM"]) {
+let browser = null;
+let pageSeen = false; // Whether the page has loaded in the current window
+
+/** The page has connected. Send it any file that arrived while it was loading. */
+function onPage() {
+  pageSeen = true;
+  const waiting = commands.get_cli_file_arg();
+  if (waiting) server.send("open-file", waiting);
+}
+
+/** SSCE2 was launched again */
+function onOpen(path) {
+  if (server.hasPage()) {
+    server.send(path ? "open-file" : "focus", path);
+    raiseWindow().catch((err) => console.error("Could not raise the window:", err.message));
+    return;
+  }
+  if (path) backend.queueFile(path);
+  const loading = browser?.exitCode === null && !pageSeen;
+  if (!noWindow && !loading) showWindow();
+}
+
+async function showWindow() {
+  pageSeen = false;
+  let current;
+  try {
+    current = browser = openWindow(server.newLaunchUrl());
+  } catch (err) {
+    await report(err.message);
+    return quit(1);
+  }
+  await current.exited;
+
+  // The browser has its own profile, so it normally lives exactly as long as the window. But if
+  // an earlier browser process still had the profile open, that one has taken over the window.
+  for (let last = Date.now(); Date.now() - last < (pageSeen ? 2000 : 5000); await Bun.sleep(200)) {
+    if (server.hasPage()) last = Date.now();
+  }
+  if (current !== browser) return; // Launched again meanwhile
+  if (!pageSeen) await report("The browser closed before SSCE2 could open.");
+  quit(pageSeen ? 0 : 1);
+}
+
+function quit(code = 0) {
+  closeDialog();
+  retire(PORT);
+  server.stop();
+  backend.close();
+  process.exit(code);
+}
+
+for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"]) {
   process.on(signal, () => {
-    server.stop();
-    backend.close();
-    process.exit(0);
+    if (browser) closeWindow(browser);
+    quit();
   });
 }
 
-// Until phase 4 adds the app window, open this link in a browser
-console.log(`SSCE2 is running. Open (works once): ${server.launchUrl}`);
+if (noWindow) console.log(`SSCE2 is running. Open (works once): ${server.newLaunchUrl()}`);
+else showWindow();

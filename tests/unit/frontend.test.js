@@ -21,12 +21,11 @@ test("nothing is loaded from the internet", async () => {
 
 test("every command the frontend runs exists", async () => {
   const backend = createCommands(WEB_DIR);
-  const phase4 = ["dialog_open", "dialog_save", "dialog_folder"]; // Added with the native dialogs
   const used = new Set();
   for (const file of sources) {
     for (const [, name] of (await read(file)).matchAll(/\b(?:run|showDialog)\("(\w+)"/g)) used.add(name);
   }
   backend.close();
   expect(used.size).toBeGreaterThan(25);
-  expect([...used].filter((name) => !(name in backend.commands) && !phase4.includes(name))).toEqual([]);
+  expect([...used].filter((name) => !(name in backend.commands))).toEqual([]);
 });

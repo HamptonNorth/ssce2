@@ -3,7 +3,9 @@
 // These commands can read and write the user's files, so other web pages and
 // other users must not reach them. Every request needs the right Host, no
 // foreign Origin, and the session cookie from a launch link that works once.
+// The exception is a second launch of SSCE2, which has its own secret (instance.js).
 import { join } from "node:path";
+import { LAUNCH_PATH } from "./window.js";
 
 const secret = () => crypto.randomUUID() + crypto.randomUUID();
 const deny = (reason) => new Response(reason, { status: 403 });
@@ -13,10 +15,13 @@ const deny = (reason) => new Response(reason, { status: 403 });
  * @param {number} options.port - 0 picks a free port
  * @param {string} options.webDir - Folder holding the frontend
  * @param {Object} options.commands - Functions by command name
+ * @param {Function} [options.onPage] - Called when the page connects
+ * @param {Function} [options.onOpen] - Called with a path or null when SSCE2 is launched again
  */
-export function startServer({ port, webDir, commands }) {
+export function startServer({ port, webDir, commands, onPage, onOpen }) {
   const session = secret();
-  let launchToken = secret();
+  const instanceSecret = secret();
+  let launchToken = null;
   const pages = new Set();
 
   async function runCommand(req, name) {
@@ -37,13 +42,19 @@ export function startServer({ port, webDir, commands }) {
     return new Response(file, { headers: { "cache-control": "no-cache" } });
   }
 
-  function handle(req) {
+  async function handle(req) {
     const { pathname, searchParams } = new URL(req.url);
     if (req.headers.get("host") !== host) return deny("Wrong host"); // Stops DNS rebinding
     const from = req.headers.get("origin");
     if (from && from !== origin) return deny("Wrong origin");
 
-    if (pathname === "/launch") {
+    if (pathname === "/instance/open") {
+      if (req.method !== "POST" || from || req.headers.get("authorization") !== `Bearer ${instanceSecret}`) return deny("Wrong secret");
+      onOpen?.((await req.json()).path);
+      return new Response("OK");
+    }
+
+    if (pathname === LAUNCH_PATH) {
       if (!launchToken || searchParams.get("token") !== launchToken) return deny("This launch link has expired");
       launchToken = null;
       return new Response(null, {
@@ -72,7 +83,10 @@ export function startServer({ port, webDir, commands }) {
     fetch: handle,
     websocket: {
       idleTimeout: 0, // Keep the connection however long the app is idle
-      open: (page) => void pages.add(page),
+      open(page) {
+        pages.add(page);
+        onPage?.();
+      },
       close: (page) => void pages.delete(page),
       message() {},
     },
@@ -82,11 +96,16 @@ export function startServer({ port, webDir, commands }) {
 
   return {
     origin,
-    launchUrl: `${origin}/launch?token=${launchToken}`,
-    /** Send an event to the open page. Returns false if there is none. */
+    instanceSecret,
+    /** A link that signs in once. Cancels the previous one. */
+    newLaunchUrl() {
+      launchToken = secret();
+      return `${origin}${LAUNCH_PATH}?token=${launchToken}`;
+    },
+    hasPage: () => pages.size > 0,
+    /** Send an event to the open page */
     send(event, payload) {
       for (const page of pages) page.send(JSON.stringify({ event, payload }));
-      return pages.size > 0;
     },
     stop: () => server.stop(true),
   };

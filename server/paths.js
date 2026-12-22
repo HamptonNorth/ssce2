@@ -14,6 +14,15 @@ export function cacheDir() {
   return join(process.env.XDG_CACHE_HOME || join(homedir(), ".cache"), "ssce2");
 }
 
+/** Holds the browser profile */
+export function dataDir() {
+  if (platform() !== "linux") return configDir();
+  return join(process.env.XDG_DATA_HOME || join(homedir(), ".local/share"), "ssce2");
+}
+
+/** For files that only matter while SSCE2 runs, readable only by this user */
+export const runtimeDir = () => process.env.XDG_RUNTIME_DIR || cacheDir();
+
 export function expandHome(path) {
   return path.replace(/^~(?=$|[/\\])/, () => homedir());
 }
