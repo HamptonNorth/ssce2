@@ -1,17 +1,23 @@
 {
-  "name": "ssce-desktop",
-  "version": "1.2.0",
+  "name": "ssce2",
+  "version": "2.0.0-alpha.0",
+  "description": "SSCE2 - Simple Screen Capture Editor",
   "private": true,
+  "license": "MIT",
+  "packageManager": "bun@1.5.0",
+  "engines": {
+    "bun": ">=1.5.0"
+  },
   "scripts": {
-    "tauri": "cargo tauri",
-    "dev": "cargo tauri dev",
-    "build": "cargo tauri build",
-    "build:no-bundle": "cargo tauri build --no-bundle",
-    "test": "bun test",
-    "test:e2e": "bunx playwright test",
-    "test:all": "bun test && bunx playwright test"
+    "test": "./node_modules/.bin/bun test",
+    "test:e2e": "playwright test",
+    "test:all": "bun run test && bun run test:e2e"
   },
   "devDependencies": {
-    "@playwright/test": "^1.58.1"
-  }
+    "@playwright/test": "^1.58.1",
+    "bun": "1.5.0"
+  },
+  "trustedDependencies": [
+    "bun"
+  ]
 }

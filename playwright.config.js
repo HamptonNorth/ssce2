@@ -9,7 +9,7 @@ export default defineConfig({
     screenshot: "only-on-failure",
   },
   webServer: {
-    command: "bun tests/e2e/serve.js",
+    command: "./node_modules/.bin/bun tests/e2e/serve.js",
     port: 1420,
     reuseExistingServer: true,
   },
