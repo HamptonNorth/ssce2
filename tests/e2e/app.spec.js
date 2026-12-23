@@ -102,6 +102,8 @@ test("offers to recover work after a crash, with the right date", async ({ page,
   await page.locator("#choice-buttons").getByText("Recover").click();
   await expect.poll(() => layers(page)).toBe(2);
   await expect.poll(() => existsSync(temp)).toBe(false);
+  await page.keyboard.press("Control+z");
+  await expect.poll(() => layers(page)).toBe(1);
 });
 
 test("settings: edit, save and reset", async ({ page, launch, home }) => {
@@ -220,4 +222,43 @@ test("Paste in the menu suggests Ctrl+V when the browser blocks it", async ({ pa
   await page.click("#file-menu-btn");
   await page.click("#menu-paste");
   await expect(page.locator("#toast-container")).toContainText("Press Ctrl+V instead");
+});
+
+test("a reopened file can be undone layer by layer, whatever its snapshots", async ({ page, launch, home, choose }) => {
+  const saved = join(home, "layers.ssce");
+  const undo = page.locator("#btn-undo");
+  const redo = page.locator("#btn-redo");
+  await launch(join(home, "pic.png"));
+  await expect(page.locator("#filename")).toHaveText("pic.png");
+  await drawLine(page);
+  await drawLine(page);
+  await page.keyboard.press("Alt+s");
+  await page.click("#front-matter-confirm");
+  choose(saved);
+  await page.keyboard.press("Control+s");
+  await expect(page.locator("#filename")).toHaveText("layers.ssce");
+
+  await page.keyboard.press("Control+n");
+  await expect.poll(() => layers(page)).toBe(0);
+  await page.keyboard.press("Control+o");
+  await expect.poll(() => layers(page)).toBe(3);
+  await expect(redo).toBeDisabled();
+  await page.keyboard.press("Control+z");
+  await expect.poll(() => layers(page)).toBe(2);
+  await undo.click();
+  await expect.poll(() => layers(page)).toBe(1);
+  await expect(undo).toBeDisabled(); // Never past the base image, nor to a snapshot
+  await redo.click();
+  await redo.click();
+  await expect.poll(() => layers(page)).toBe(3);
+  await expect(redo).toBeDisabled();
+
+  // Restoring a snapshot is a choice, and can be undone
+  await page.click("#file-menu-btn");
+  await page.click("#menu-view-snapshots");
+  await page.click("#view-snapshots-restore");
+  await page.click("#confirm-ok");
+  await expect.poll(() => layers(page)).toBe(1);
+  await undo.click();
+  await expect.poll(() => layers(page)).toBe(3);
 });

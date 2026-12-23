@@ -39,8 +39,8 @@ Each tool displays a slide-down settings panel with tool-specific options:
 - **Edit File Info** - Add title, summary, initials, and dates
 - **Snapshots** - Capture annotated states with notes for versioning (Alt+S)
 - **Snapshot reminder** - Prompts to take snapshot after configurable number of edits
-- **Undo to snapshots** - When undo stack empty, Undo/Redo navigate through snapshots
-- **View Snapshots** - Browse, restore, or delete saved snapshots
+- **Undo after reopening** - In a reopened .ssce file, Undo removes one layer at a time
+- **View Snapshots** - Browse saved snapshots, or restore one
 - **Export Snapshot Viewer** - Generate shareable HTML with all snapshots
 
 ### Library & Search (v1.2.0)

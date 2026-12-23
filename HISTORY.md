@@ -50,6 +50,8 @@ SSCE2 is forked from ssce-tauri at commit `d1519eb`, replacing Tauri with a Bun 
 - Combine: cancel and undo put annotations back after combining above or to the left
 - Undo now updates the zoom button
 - Paste in the File menu suggests Ctrl+V if the browser blocks the clipboard
+- Undo in a reopened `.ssce` file removes one layer at a time. It used to jump to the last snapshot, which replaced the layers with a flat image.
+- View Snapshots has a Restore button, which warns first and can be undone
 
 ---
 

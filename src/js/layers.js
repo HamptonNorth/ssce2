@@ -404,6 +404,24 @@ export class LayerManager {
   }
 
   /**
+   * Replace everything with the layers of a saved file. The file has no undo history, so
+   * build one from the layers: each undo removes the top layer, down to the first.
+   * @param {Array} layers
+   * @param {{width: number, height: number}} canvasSize
+   */
+  restoreLayers(layers, canvasSize) {
+    this.canvasManager.setSize(canvasSize.width, canvasSize.height);
+    this.layers = layers;
+    this.nextId = Math.max(...layers.map((l) => l.id), 0) + 1;
+    this.undoStack = layers.slice(1).map((_, i) => ({
+      layers: layers.slice(0, i + 1),
+      canvasWidth: canvasSize.width,
+      canvasHeight: canvasSize.height,
+    }));
+    this.redoStack = [];
+  }
+
+  /**
    * Undo the last action
    */
   undo() {

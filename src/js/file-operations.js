@@ -86,21 +86,11 @@ export async function loadFileFromPath(filePath, updateStatusBar) {
       const { deserialize } = await import("./utils/ssce-format.js");
       const sessionData = await deserialize(jsonString);
 
-      // Restore canvas size
-      modules.canvasManager.setSize(sessionData.canvasSize.width, sessionData.canvasSize.height);
-
-      // Restore layers
-      modules.layerManager.layers = sessionData.layers;
-
-      // Reset layer ID counter
-      const maxId = Math.max(...sessionData.layers.map((l) => l.id), 0);
-      modules.layerManager.nextId = maxId + 1;
+      modules.layerManager.restoreLayers(sessionData.layers, sessionData.canvasSize);
 
       // Restore front matter and snapshots
       state.frontMatter = sessionData.frontMatter;
       state.snapshots = sessionData.snapshots;
-      state.currentSnapshotIndex = -1; // Reset snapshot navigation
-      state.savedLoadedState = null; // Clear any saved loaded state
 
       // Update file state
       state.filename = bridge.getFilename(filePath);
@@ -122,7 +112,7 @@ export async function loadFileFromPath(filePath, updateStatusBar) {
       const dialogs = await import("./ui/dialogs/index.js");
       dialogs.updateViewSnapshotsButton();
 
-      // Update undo button state (may be enabled due to snapshots)
+      // Update undo button state (a file with several layers can be undone layer by layer)
       updateUndoRedoButtons();
 
       // Track in recent files (for .ssce files only)
@@ -248,21 +238,11 @@ async function loadSsceFromFile(file, updateStatusBar) {
       // Clear current state
       modules.layerManager.clear();
 
-      // Restore canvas size
-      modules.canvasManager.setSize(sessionData.canvasSize.width, sessionData.canvasSize.height);
-
-      // Restore layers
-      modules.layerManager.layers = sessionData.layers;
-
-      // Reset layer ID counter
-      const maxId = Math.max(...sessionData.layers.map((l) => l.id), 0);
-      modules.layerManager.nextId = maxId + 1;
+      modules.layerManager.restoreLayers(sessionData.layers, sessionData.canvasSize);
 
       // Restore front matter and snapshots
       state.frontMatter = sessionData.frontMatter;
       state.snapshots = sessionData.snapshots;
-      state.currentSnapshotIndex = -1; // Reset snapshot navigation
-      state.savedLoadedState = null; // Clear any saved loaded state
 
       // Update file state
       state.filename = file.name;
@@ -284,7 +264,7 @@ async function loadSsceFromFile(file, updateStatusBar) {
       const dialogs = await import("./ui/dialogs/index.js");
       dialogs.updateViewSnapshotsButton();
 
-      // Update undo button state (may be enabled due to snapshots)
+      // Update undo button state (a file with several layers can be undone layer by layer)
       updateUndoRedoButtons();
 
       if (updateStatusBar) updateStatusBar();
@@ -622,158 +602,47 @@ export function setDirectoryConfig(config) {
 // ============================================================================
 
 export async function handleUndo() {
-  // If undo stack has items, do normal undo
-  if (modules.layerManager.canUndo()) {
-    modules.layerManager.undo();
-    modules.canvasManager.render();
-    updateUndoRedoButtons();
-    state.hasUnsavedChanges = true;
-    // Reset snapshot index when doing normal undo (we're back in edit mode)
-    state.currentSnapshotIndex = -1;
-    return;
-  }
-
-  // If no undo but snapshots exist, step backwards through snapshots
-  if (state.snapshots && state.snapshots.length > 0) {
-    // Determine which snapshot to restore
-    let targetIndex;
-    if (state.currentSnapshotIndex === -1) {
-      // First time hitting undo after edits - save current state so we can redo back
-      state.savedLoadedState = {
-        layers: [...modules.layerManager.layers],
-        canvasSize: modules.canvasManager.getSize(),
-      };
-      targetIndex = state.snapshots.length - 1;
-    } else if (state.currentSnapshotIndex > 0) {
-      // Already at a snapshot - go to previous one
-      targetIndex = state.currentSnapshotIndex - 1;
-    } else {
-      // Already at first snapshot - can't go further back
-      return;
-    }
-
-    await restoreSnapshot(state.snapshots[targetIndex], targetIndex);
-  }
+  if (!modules.layerManager.canUndo()) return;
+  modules.layerManager.undo();
+  updateUndoRedoButtons();
+  state.hasUnsavedChanges = true;
 }
 
 export async function handleRedo() {
-  // If redo stack has items, do normal redo
-  if (modules.layerManager.canRedo()) {
-    modules.layerManager.redo();
-    modules.canvasManager.render();
-    updateUndoRedoButtons();
-    state.hasUnsavedChanges = true;
-    // Reset snapshot index when doing normal redo
-    state.currentSnapshotIndex = -1;
-    return;
-  }
-
-  // If at a snapshot, step forward through snapshots or back to saved loaded state
-  if (state.currentSnapshotIndex >= 0 && state.snapshots && state.snapshots.length > 0) {
-    if (state.currentSnapshotIndex < state.snapshots.length - 1) {
-      // Go to next snapshot
-      const targetIndex = state.currentSnapshotIndex + 1;
-      await restoreSnapshot(state.snapshots[targetIndex], targetIndex);
-    } else if (state.savedLoadedState) {
-      // At last snapshot and we have a saved loaded state - restore it
-      await restoreLoadedState();
-    }
-  }
-}
-
-/**
- * Restore canvas to the saved loaded state (for redo past last snapshot)
- */
-async function restoreLoadedState() {
-  if (!state.savedLoadedState) return;
-
-  const { layers, canvasSize } = state.savedLoadedState;
-
-  // Clear and restore
-  modules.layerManager.layers = [];
-  modules.layerManager.undoStack = [];
-  modules.layerManager.redoStack = [];
-  modules.canvasManager.setSize(canvasSize.width, canvasSize.height);
-  modules.layerManager.layers = [...layers];
-  modules.canvasManager.render();
-
-  // Reset snapshot navigation state
-  state.currentSnapshotIndex = -1;
-  state.savedLoadedState = null;
-  state.hasUnsavedChanges = true;
+  if (!modules.layerManager.canRedo()) return;
+  modules.layerManager.redo();
   updateUndoRedoButtons();
-
-  // Recalculate zoom
-  import("./utils/zoom.js").then((zoom) => {
-    zoom.recalculateZoom(true);
-  });
-
-  showToast("Restored to loaded state", "success");
+  state.hasUnsavedChanges = true;
 }
 
 /**
- * Restore canvas to a snapshot state
+ * Replace all layers with a snapshot's flat image. Can be undone.
  * @param {Object} snapshot - Snapshot object with image data
- * @param {number} snapshotIndex - Index of this snapshot in state.snapshots
  */
-async function restoreSnapshot(snapshot, snapshotIndex) {
-  if (!snapshot || !snapshot.image) {
-    console.error("Invalid snapshot for restore");
+export async function restoreSnapshot(snapshot) {
+  const img = new Image();
+  img.src = snapshot.image;
+  try {
+    await img.decode();
+  } catch {
+    await showAlertModal("Restore Failed", "Could not load the snapshot image.", "error");
     return;
   }
 
-  // Load the snapshot image
-  const img = new Image();
-  img.onload = () => {
-    // Clear current layers (this clears undo/redo stacks too)
-    modules.layerManager.clear();
+  modules.layerManager.saveUndoState();
+  modules.layerManager.layers = [];
+  modules.canvasManager.setSize(img.width, img.height);
+  modules.layerManager.addLayerDirect(img, 0, 0);
+  state.hasUnsavedChanges = true;
 
-    // Set canvas size to match snapshot
-    modules.canvasManager.setSize(img.width, img.height);
-
-    // Add snapshot as base image layer (using addLayerDirect to avoid undo state)
-    modules.layerManager.addLayerDirect(img, 0, 0);
-
-    // Render
-    modules.canvasManager.render();
-
-    // Update snapshot index
-    state.currentSnapshotIndex = snapshotIndex;
-
-    // Update state
-    state.hasUnsavedChanges = true;
-    updateUndoRedoButtons();
-
-    // Recalculate zoom
-    import("./utils/zoom.js").then((zoom) => {
-      zoom.recalculateZoom(true);
-    });
-
-    showToast(`Restored to: ${snapshot.frontMatter?.title || "Snapshot"}`, "success");
-  };
-
-  img.onerror = () => {
-    showAlertModal("Restore Failed", "Could not load the snapshot image.", "error");
-  };
-
-  img.src = snapshot.image;
+  const { notifyLayerChange } = await import("./app.js");
+  notifyLayerChange();
+  const zoom = await import("./utils/zoom.js");
+  zoom.recalculateZoom(true);
+  showToast(`Restored to: ${snapshot.frontMatter?.title || "Snapshot"}`, "success");
 }
 
 export function updateUndoRedoButtons() {
-  // Undo is available if:
-  // - undo stack has items, OR
-  // - snapshots exist and we're not already at the first snapshot
-  const hasUndoStack = modules.layerManager.canUndo();
-  const canUndoToSnapshot = state.snapshots && state.snapshots.length > 0 && (state.currentSnapshotIndex === -1 || state.currentSnapshotIndex > 0);
-
-  // Redo is available if:
-  // - redo stack has items, OR
-  // - we're at a snapshot and there are more snapshots ahead, OR
-  // - we're at the last snapshot and there's a saved loaded state to return to
-  const hasRedoStack = modules.layerManager.canRedo();
-  const canRedoToSnapshot = state.currentSnapshotIndex >= 0 && state.snapshots && state.currentSnapshotIndex < state.snapshots.length - 1;
-  const canRedoToLoadedState = state.currentSnapshotIndex === state.snapshots?.length - 1 && state.savedLoadedState !== null;
-
-  document.getElementById("btn-undo").disabled = !(hasUndoStack || canUndoToSnapshot);
-  document.getElementById("btn-redo").disabled = !(hasRedoStack || canRedoToSnapshot || canRedoToLoadedState);
+  document.getElementById("btn-undo").disabled = !modules.layerManager.canUndo();
+  document.getElementById("btn-redo").disabled = !modules.layerManager.canRedo();
 }

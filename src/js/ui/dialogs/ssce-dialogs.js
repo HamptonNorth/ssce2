@@ -14,6 +14,7 @@
 import { state } from "../../state.js";
 import { showToast } from "../../utils/toast.js";
 import { getDefaultInitials } from "../../utils/config.js";
+import { showConfirmModal } from "./alert-confirm.js";
 import { getFrontMatter, getSnapshots } from "../../ssce-file-ops.js";
 
 // Session-level initials tracking (persists across dialogs within a session)
@@ -43,6 +44,19 @@ export function initSsceDialogs() {
   const viewSnapshotsDialog = document.getElementById("dialog-view-snapshots");
   document.getElementById("view-snapshots-close").addEventListener("click", () => {
     viewSnapshotsDialog.close();
+  });
+  document.getElementById("view-snapshots-restore").addEventListener("click", async () => {
+    const carousel = viewSnapshotsDialog.querySelector("ssce-snapshot-carousel");
+    const snapshot = carousel.snapshots[carousel.currentIndex];
+    const proceed = await showConfirmModal(
+      "Restore Snapshot",
+      "A snapshot is a flat picture. Restoring it replaces all your layers, so you can no longer edit them separately.\n\nYou can undo this until you close the file.",
+      { confirmText: "Restore", cancelText: "Cancel", type: "warning" },
+    );
+    if (!proceed) return;
+    viewSnapshotsDialog.close();
+    const { restoreSnapshot } = await import("../../file-operations.js");
+    await restoreSnapshot(snapshot);
   });
   viewSnapshotsDialog.addEventListener("cancel", () => {
     // Handle Escape key
@@ -184,7 +198,7 @@ function handleFrontMatterSubmit(e) {
  * Show the View Snapshots carousel dialog
  *
  * Displays all captured snapshots in a navigable carousel.
- * Users can view snapshot history, restore previous states, or delete snapshots.
+ * Users can browse the snapshots and restore one.
  */
 export function showViewSnapshotsDialog() {
   const snapshots = getSnapshots();

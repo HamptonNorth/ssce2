@@ -375,19 +375,8 @@ async function checkRecoveryFiles() {
         // Deserialize and restore
         const sessionData = await deserialize(result.data);
 
-        // Clear current state
         modules.layerManager.clear();
-
-        // Restore canvas size
-        modules.canvasManager.setSize(sessionData.canvasSize.width, sessionData.canvasSize.height);
-
-        // Restore layers
-        modules.layerManager.layers = sessionData.layers;
-        const maxId = Math.max(...sessionData.layers.map((l) => l.id), 0);
-        modules.layerManager.nextId = maxId + 1;
-
-        // Save initial undo state so user can undo back to recovered state
-        modules.layerManager.saveUndoState();
+        modules.layerManager.restoreLayers(sessionData.layers, sessionData.canvasSize);
 
         // Restore front matter and snapshots
         state.frontMatter = sessionData.frontMatter;

@@ -232,7 +232,7 @@ Add borders around your entire image.
 Every annotation you add creates a new layer. This means:
 
 - **Your original image is never modified** - annotations sit on top
-- **You can undo any change** - full history available
+- **You can undo while you work** - and after reopening a .ssce file, Undo removes one layer at a time from the top (Redo puts it back). Moves, deletions and other edits from earlier sessions can't be undone.
 - **You can rearrange order** - put text in front of arrows, etc.
 - **You can edit individual items** - move, resize, or delete
 
@@ -273,7 +273,7 @@ If SSCE closes unexpectedly (crash, power loss, etc.):
 2. A dialog will appear offering to recover your work
 3. Choose **Recover** to restore your session, or **Discard** to start fresh
 
-**Note:** After recovery, you can undo back to the recovered state, but the full edit history from before the crash is not preserved.
+**Note:** After recovery, Undo removes one layer at a time, as in a reopened file. The full edit history from before the crash is not preserved.
 
 ### Snapshots for Extra Protection
 
@@ -306,7 +306,7 @@ For important work, use **Snapshots** to create recovery points you control:
 
 1. Click **File > View Snapshots**
 2. Browse through your saved snapshots
-3. Click **Restore** to return to that point
+3. Click **Restore This Snapshot** to replace your layers with that flat picture. You can undo this until you close the file.
 
 ---
 
