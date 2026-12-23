@@ -262,3 +262,83 @@ test("a reopened file can be undone layer by layer, whatever its snapshots", asy
   await undo.click();
   await expect.poll(() => layers(page)).toBe(3);
 });
+
+test("moves can be undone", async ({ page, launch, home }) => {
+  await launch(join(home, "pic.png"));
+  await expect(page.locator("#filename")).toHaveText("pic.png");
+  await drawLine(page);
+  const line = () => page.evaluate(() => import("/js/state.js").then((m) => (({ startX, startY, endX, endY }) => [startX, startY, endX, endY])(m.modules.layerManager.getLayers()[1].data)));
+  const start = await line();
+  const undoSteps = () => page.evaluate(() => import("/js/state.js").then((m) => m.modules.layerManager.undoStack.length));
+  const steps = await undoSteps();
+  const drag = async (from, to) => {
+    const canvas = page.locator("#main-canvas");
+    await canvas.hover({ position: from });
+    await page.mouse.down();
+    await canvas.hover({ position: to });
+    await page.mouse.up();
+  };
+
+  await page.keyboard.press("Escape"); // Select tool
+  await page.locator("#main-canvas").click({ position: { x: 55, y: 45 } });
+  expect(await undoSteps()).toBe(steps); // Selecting is not a change
+
+  await drag({ x: 55, y: 45 }, { x: 70, y: 65 }); // The whole line
+  const moved = await line();
+  expect(moved).not.toEqual(start);
+  await page.keyboard.press("Control+z");
+  expect(await line()).toEqual(start);
+  await page.keyboard.press("Control+y");
+  expect(await line()).toEqual(moved);
+  await page.keyboard.press("Control+z");
+
+  await drag({ x: 90, y: 70 }, { x: 110, y: 100 }); // One end
+  expect((await line()).slice(0, 2)).toEqual(start.slice(0, 2));
+  expect(await line()).not.toEqual(start);
+  await page.keyboard.press("Control+z");
+  expect(await line()).toEqual(start);
+
+  await page.keyboard.press("ArrowDown"); // A run of arrow keys is one undo
+  await page.keyboard.press("ArrowDown");
+  expect((await line())[1]).toBe(start[1] + 20);
+  await page.keyboard.press("Control+z");
+  expect(await line()).toEqual(start);
+
+  await page.keyboard.press("Control+z"); // Removes the selected line itself
+  expect(await layers(page)).toBe(1);
+  await page.keyboard.press("ArrowDown");
+  expect(await layers(page)).toBe(1);
+});
+
+test("snapshots and file details stay with their own drawing", async ({ page, launch, home, choose }) => {
+  const first = join(home, "first.ssce");
+  await launch(join(home, "pic.png"));
+  await expect(page.locator("#filename")).toHaveText("pic.png");
+  await drawLine(page);
+  await page.keyboard.press("Alt+s");
+  await page.click("#front-matter-confirm");
+  choose(first);
+  await page.keyboard.press("Control+s");
+  await expect(page.locator("#filename")).toHaveText("first.ssce");
+  await page.evaluate(() => import("/js/state.js").then((m) => (m.state.frontMatter = { title: "Private title" })));
+  const kept = () => page.evaluate(() => import("/js/state.js").then(({ state }) => [state.snapshots.length, state.frontMatter?.title ?? null]));
+  expect(await kept()).toEqual([1, "Private title"]);
+
+  choose(join(home, "pic.png"));
+  await page.keyboard.press("Control+o");
+  await expect(page.locator("#filename")).toHaveText("pic.png");
+  expect(await kept()).toEqual([0, null]);
+  const second = join(home, "second.ssce");
+  choose(second);
+  await page.keyboard.press("Control+s");
+  await expect(page.locator("#filename")).toHaveText("second.ssce");
+  expect(JSON.parse(readFileSync(second, "utf8")).snapshots).toEqual([]);
+  expect(readFileSync(second, "utf8")).not.toContain("Private title");
+
+  choose(first);
+  await page.keyboard.press("Control+o");
+  await expect(page.locator("#filename")).toHaveText("first.ssce");
+  expect((await kept())[0]).toBe(1);
+  await page.keyboard.press("Control+n");
+  await expect.poll(kept).toEqual([0, null]);
+});

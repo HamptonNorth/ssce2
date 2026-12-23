@@ -18,6 +18,9 @@ export class SelectTool {
     this.dragStartX = 0;
     this.dragStartY = 0;
     this.layerStartPositions = []; // Store start positions for all selected layers
+    this.mouseDownPos = null;
+    this.dragSaved = false; // Whether this drag has saved its undo state
+    this.lastNudge = null; // The last arrow key move, so that a run of them is one undo
 
     // Smart guides state
     this.guidesState = null;
@@ -140,6 +143,9 @@ export class SelectTool {
     const x = pos.x;
     const y = pos.y;
 
+    this.mouseDownPos = pos;
+    this.dragSaved = false;
+
     const layers = this.layerManager.layers;
     const ctrlPressed = e.ctrlKey || e.metaKey;
 
@@ -252,6 +258,12 @@ export class SelectTool {
     const pos = this.canvasManager.getMousePos(e);
     const x = pos.x;
     const y = pos.y;
+
+    if (!this.dragSaved) {
+      if (x === this.mouseDownPos.x && y === this.mouseDownPos.y) return; // Only a click so far
+      this.layerManager.saveUndoStateForEdit(this.selectedLayerIndices);
+      this.dragSaved = true;
+    }
 
     const layers = this.layerManager.layers;
 
@@ -761,6 +773,14 @@ export class SelectTool {
   moveSelectedLayer(dx, dy) {
     if (this.selectedLayerIndices.length === 0) return;
 
+    // Moves of the same layers less than a second apart share one undo
+    const { undoStack } = this.layerManager;
+    const selection = this.selectedLayerIndices.join();
+    const last = this.lastNudge;
+    const continues = last && last.selection === selection && last.undoState === undoStack.at(-1) && Date.now() - last.time < 1000;
+    if (!continues) this.layerManager.saveUndoStateForEdit(this.selectedLayerIndices);
+    this.lastNudge = { selection, undoState: undoStack.at(-1), time: Date.now() };
+
     const layers = this.layerManager.layers;
 
     // Move all selected layers
@@ -799,6 +819,14 @@ export class SelectTool {
         app.notifyLayerChange();
       }
     });
+  }
+
+  /**
+   * Redraw the selection after undo or redo, leaving out layers that no longer exist
+   */
+  refreshSelection() {
+    this.selectedLayerIndices = this.selectedLayerIndices.filter((i) => i < this.layerManager.layers.length);
+    if (this.isActive) this.renderSelection();
   }
 
   /**

@@ -300,6 +300,16 @@ export class LayerManager {
   }
 
   /**
+   * Save undo state before changing layers in place. Swaps those layers for copies,
+   * because the undo history holds the originals.
+   * @param {Array<number>} indices - Layers about to change
+   */
+  saveUndoStateForEdit(indices) {
+    this.saveUndoState();
+    for (const i of indices) this.layers[i] = { ...this.layers[i], data: { ...this.layers[i].data } };
+  }
+
+  /**
    * Add a layer and manage undo stack
    * @param {Object} layer
    */

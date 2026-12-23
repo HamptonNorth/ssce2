@@ -5,7 +5,8 @@
  */
 
 import { state, modules, persistState } from "./state.js";
-import { showAlertModal, showConfirmModal } from "./ui/dialogs/index.js";
+import { initSsceSession } from "./ssce-file-ops.js";
+import { showAlertModal, showConfirmModal, updateViewSnapshotsButton } from "./ui/dialogs/index.js";
 import { showToast } from "./utils/toast.js";
 import { showSpinner, hideSpinner } from "./utils/spinner.js";
 import * as bridge from "./bridge.js";
@@ -29,6 +30,7 @@ export async function newCanvas(updateStatusBar) {
 
   // Clear all layers and reset to config default size
   modules.layerManager.clear();
+  forgetLastFile();
 
   // Clear filename state
   state.filename = null;
@@ -39,6 +41,13 @@ export async function newCanvas(updateStatusBar) {
   if (updateStatusBar) {
     updateStatusBar();
   }
+}
+
+/** Drop the previous file's title, notes and snapshots, so they aren't saved with the next image */
+function forgetLastFile() {
+  initSsceSession();
+  updateViewSnapshotsButton();
+  updateUndoRedoButtons();
 }
 
 /**
@@ -146,6 +155,7 @@ export async function loadFileFromPath(filePath, updateStatusBar) {
 
       // Now process the loaded image synchronously
       modules.layerManager.addImageLayer(img);
+      forgetLastFile();
 
       state.filename = bridge.getFilename(filePath);
       state.currentFilePath = filePath;
@@ -191,6 +201,7 @@ export function loadImageFile(file, updateStatusBar) {
     img.onload = () => {
       modules.layerManager.clear();
       modules.layerManager.addImageLayer(img);
+      forgetLastFile();
       state.filename = file.name;
       state.currentFilePath = null; // No path for File objects
       state.hasUnsavedChanges = false;
@@ -604,6 +615,7 @@ export function setDirectoryConfig(config) {
 export async function handleUndo() {
   if (!modules.layerManager.canUndo()) return;
   modules.layerManager.undo();
+  modules.selectTool.refreshSelection();
   updateUndoRedoButtons();
   state.hasUnsavedChanges = true;
 }
@@ -611,6 +623,7 @@ export async function handleUndo() {
 export async function handleRedo() {
   if (!modules.layerManager.canRedo()) return;
   modules.layerManager.redo();
+  modules.selectTool.refreshSelection();
   updateUndoRedoButtons();
   state.hasUnsavedChanges = true;
 }
