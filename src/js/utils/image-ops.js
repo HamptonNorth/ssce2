@@ -357,3 +357,21 @@ export function replaceWithImage(layerManager, canvasManager, newImage) {
   // Render the new state
   canvasManager.render();
 }
+
+/**
+ * Load an image from a file. Its src is a data URL, which stays valid when saved.
+ * @param {File} file
+ * @returns {Promise<HTMLImageElement>}
+ */
+export async function imageFromFile(file) {
+  const src = await new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(file);
+  });
+  const img = new Image();
+  img.src = src;
+  await img.decode();
+  return img;
+}

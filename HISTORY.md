@@ -44,6 +44,13 @@ SSCE2 is forked from ssce-tauri at commit `d1519eb`, replacing Tauri with a Bun 
 - "Capture Area" selects part of the screen with Spectacle and opens it in SSCE2
 - Desktop tests use the installed app on an invisible KDE desktop, with real keys and mouse
 
+### Fixes after first use
+- Combine: dropping an image and choosing "Combine Images" did nothing. This never worked in the Tauri version either.
+- Combine: the tool now says what to do, and an image pasted while it is active goes to it
+- Combine: cancel and undo put annotations back after combining above or to the left
+- Undo now updates the zoom button
+- Paste in the File menu suggests Ctrl+V if the browser blocks the clipboard
+
 ---
 
 *Everything below is the history of the Tauri version.*

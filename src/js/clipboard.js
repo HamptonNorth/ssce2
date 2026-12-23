@@ -4,12 +4,32 @@
  */
 
 import { state, modules } from "./state.js";
+import { imageFromFile } from "./utils/image-ops.js";
 import { showToast } from "./utils/toast.js";
 import { getTextSize } from "./utils/config.js";
 
 // ============================================================================
 // Clipboard Operations
 // ============================================================================
+
+/**
+ * Use a pasted image: open it if the canvas is empty, combine it if the Combine tool
+ * is active, and otherwise ask where to put it.
+ * @param {File} file
+ * @param {Function} loadImageFile - Callback to load an image file
+ * @param {Function} showPastePositionDialog - Callback to show paste position dialog
+ */
+export async function handlePastedImage(file, loadImageFile, showPastePositionDialog) {
+  if (!modules.layerManager.hasLayers()) return loadImageFile(file);
+  if (state.currentTool === "combine") return modules.combineTool.loadSecondImage(file);
+
+  try {
+    state.pendingPasteImage = await imageFromFile(file);
+    showPastePositionDialog();
+  } catch {
+    showToast("Failed to load pasted image", "error");
+  }
+}
 
 /**
  * Handle paste from the File menu. The browser asks for permission the first time.
@@ -19,37 +39,17 @@ import { getTextSize } from "./utils/config.js";
  */
 export async function handlePasteFromClipboard(loadImageFile, showPastePositionDialog) {
   try {
-    const clipboardItems = await navigator.clipboard.read();
-
-    for (const item of clipboardItems) {
-      for (const type of item.types) {
-        if (type.startsWith("image/")) {
-          const blob = await item.getType(type);
-          const file = new File([blob], "pasted-image.png", { type });
-
-          if (!modules.layerManager.hasLayers()) {
-            loadImageFile(file);
-          } else {
-            const reader = new FileReader();
-            reader.onload = (e) => {
-              const img = new Image();
-              img.onload = () => {
-                state.pendingPasteImage = img;
-                showPastePositionDialog();
-              };
-              img.src = e.target.result;
-            };
-            reader.readAsDataURL(file);
-          }
-          return;
-        }
-      }
+    for (const item of await navigator.clipboard.read()) {
+      const type = item.types.find((t) => t.startsWith("image/"));
+      if (!type) continue;
+      const file = new File([await item.getType(type)], "pasted-image.png", { type });
+      return await handlePastedImage(file, loadImageFile, showPastePositionDialog);
     }
-
     showToast("No image found in clipboard", "error");
   } catch (err) {
-    console.error("Paste error:", err);
-    showToast("Failed to paste: " + err.message, "error");
+    const blocked = err.name === "NotAllowedError";
+    if (!blocked) console.error("Paste error:", err);
+    showToast(blocked ? "Clipboard access is blocked for this menu. Press Ctrl+V instead." : `Failed to paste: ${err.message}`, "error");
   }
 }
 

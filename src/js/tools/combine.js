@@ -6,6 +6,7 @@
  * and fine-tuning with arrow keys.
  */
 
+import { imageFromFile } from "../utils/image-ops.js";
 import { showToast } from "../utils/toast.js";
 
 export class CombineTool {
@@ -22,11 +23,10 @@ export class CombineTool {
     this.secondImage = null;
     this.secondImageLayer = null;
 
+    this.isLoading = false;
+
     // Position adjustment state
     this.isAdjusting = false;
-
-    // State snapshot for cancel/restore
-    this.originalState = null;
 
     // Bind event handlers
     this.handleKeyDown = this.handleKeyDown.bind(this);
@@ -36,8 +36,9 @@ export class CombineTool {
    * Activate the combine tool
    */
   activate() {
-    // Show instruction or prompt user to paste/drop image
-    console.log("Combine tool active - paste or drop an image to combine");
+    if (this.isLoading) return; // The second image is already on its way
+    if (this.layerManager.hasLayers()) showToast("Press Ctrl+V to paste the second image, or drop it here.", "info", 6000);
+    else showToast("Open the first image, then choose Combine again.", "info", 6000);
   }
 
   /**
@@ -48,74 +49,24 @@ export class CombineTool {
       this.cancelAdjustment();
     }
     this.secondImage = null;
-    this.originalState = null;
   }
 
   /**
-   * Load a second image for combining
+   * Load a second image, then ask where to put it
    * @param {File} file - Image file
    */
-  loadSecondImage(file) {
-    const reader = new FileReader();
-
-    reader.onload = (e) => {
-      const img = new Image();
-      img.onload = () => {
-        this.secondImage = img;
-        this.showPositionDialog();
-      };
-      img.src = e.target.result;
-    };
-
-    reader.readAsDataURL(file);
-  }
-
-  /**
-   * Load second image from data URL
-   * @param {string} dataUrl
-   */
-  loadSecondImageFromDataUrl(dataUrl) {
-    const img = new Image();
-    img.onload = () => {
-      this.secondImage = img;
-      this.showPositionDialog();
-    };
-    img.src = dataUrl;
-  }
-
-  /**
-   * Show the position selection dialog
-   */
-  showPositionDialog() {
-    // Import and call the dialog function from app.js
-    import("../app.js").then((app) => {
-      if (app.showCombineDialog) {
-        app.showCombineDialog();
-      }
-    });
-  }
-
-  /**
-   * Save current state before making changes (for cancel/restore)
-   */
-  saveOriginalState() {
-    const size = this.canvasManager.getSize();
-    const layers = this.layerManager.getLayers();
-
-    // Deep copy layer positions for restoration
-    const layerPositions = layers.map((layer) => {
-      if (layer.type === "image" && layer.data) {
-        return { x: layer.data.x || 0, y: layer.data.y || 0 };
-      }
-      return null;
-    });
-
-    this.originalState = {
-      width: size.width,
-      height: size.height,
-      layerCount: layers.length,
-      layerPositions: layerPositions,
-    };
+  async loadSecondImage(file) {
+    this.isLoading = true;
+    try {
+      this.secondImage = await imageFromFile(file);
+      const { showCombineDialog } = await import("../ui/dialogs/image-dialogs.js");
+      showCombineDialog();
+    } catch (err) {
+      console.error("Combine error:", err);
+      showToast("Failed to load the second image", "error");
+    } finally {
+      this.isLoading = false;
+    }
   }
 
   /**
@@ -128,14 +79,14 @@ export class CombineTool {
       return;
     }
 
-    // Save state before making changes
-    this.saveOriginalState();
+    // Save state before making changes, for cancel and undo
+    this.layerManager.saveUndoState();
 
     // Expand canvas and get position for new image
     const pos = this.layerManager.expandCanvasForCombine(this.secondImage, position);
 
     // Add the image layer
-    this.layerManager.addImageLayer(this.secondImage, pos.x, pos.y);
+    this.layerManager.addLayerDirect(this.secondImage, pos.x, pos.y);
 
     // Start adjustment mode
     this.startAdjustment();
@@ -237,7 +188,6 @@ export class CombineTool {
     this.isAdjusting = false;
     document.removeEventListener("keydown", this.handleKeyDown);
     this.secondImage = null;
-    this.originalState = null;
 
     showToast("Images combined", "success");
 
@@ -257,44 +207,13 @@ export class CombineTool {
     this.isAdjusting = false;
     document.removeEventListener("keydown", this.handleKeyDown);
 
-    if (this.originalState) {
-      const layers = this.layerManager.getLayers();
+    this.layerManager.undo();
+    this.layerManager.redoStack = []; // A cancelled combine can't be redone
 
-      // Remove the added image layer (last layer)
-      if (layers.length > this.originalState.layerCount) {
-        layers.pop();
-      }
-
-      // Restore original layer positions (handles offset from "above"/"left")
-      for (let i = 0; i < this.originalState.layerPositions.length; i++) {
-        const savedPos = this.originalState.layerPositions[i];
-        if (savedPos && layers[i] && layers[i].type === "image" && layers[i].data) {
-          layers[i].data.x = savedPos.x;
-          layers[i].data.y = savedPos.y;
-        }
-      }
-
-      // Restore original canvas size
-      this.canvasManager.setSize(this.originalState.width, this.originalState.height);
-
-      // Re-render
-      this.canvasManager.render();
-
-      // Update zoom button
-      import("../utils/zoom.js").then((zoom) => {
-        zoom.updateZoomButton();
-      });
-
-      // Notify app
-      import("../app.js").then((app) => {
-        if (app.notifyLayerChange) {
-          app.notifyLayerChange();
-        }
-      });
-    }
+    import("../utils/zoom.js").then((zoom) => zoom.updateZoomButton());
+    import("../app.js").then((app) => app.notifyLayerChange());
 
     this.secondImage = null;
-    this.originalState = null;
 
     showToast("Combine cancelled", "info");
   }

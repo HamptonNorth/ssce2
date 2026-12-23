@@ -4,6 +4,7 @@
  */
 
 import { state, modules } from "./state.js";
+import { handlePastedImage } from "./clipboard.js";
 import { showToast } from "./utils/toast.js";
 
 // ============================================================================
@@ -143,43 +144,11 @@ export function initKeyboardShortcuts(handlers) {
 
     const item = [...(e.clipboardData?.items || [])].find((i) => i.type.startsWith("image/"));
     if (item) {
-      const reader = new FileReader();
-      reader.onload = (ev) => {
-        handlePastedImage(ev.target.result, loadImageFile, showPastePositionDialog);
-      };
-      reader.readAsDataURL(item.getAsFile());
+      const file = new File([item.getAsFile()], "pasted-image.png", { type: item.type });
+      handlePastedImage(file, loadImageFile, showPastePositionDialog);
       return;
     }
 
     showToast("No image found in clipboard", "error");
   });
-}
-
-/**
- * Handle a pasted image data URL - load as primary or show position dialog
- * @param {string} dataUrl - Image data URL
- * @param {Function} loadImageFile - Callback to load image file
- * @param {Function} showPastePositionDialog - Callback to show position dialog
- */
-function handlePastedImage(dataUrl, loadImageFile, showPastePositionDialog) {
-  const img = new Image();
-  img.onload = () => {
-    if (!modules.layerManager.hasLayers()) {
-      // No image loaded - convert to file and load as primary image
-      fetch(dataUrl)
-        .then((res) => res.blob())
-        .then((blob) => {
-          const file = new File([blob], "pasted-image.png", { type: "image/png" });
-          loadImageFile(file);
-        });
-    } else {
-      // Already have an image - show paste position dialog
-      state.pendingPasteImage = img;
-      showPastePositionDialog();
-    }
-  };
-  img.onerror = () => {
-    showToast("Failed to load pasted image", "error");
-  };
-  img.src = dataUrl;
 }

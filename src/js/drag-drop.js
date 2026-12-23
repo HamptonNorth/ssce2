@@ -43,8 +43,8 @@ export function initDragAndDrop(loadImageFile, setActiveTool) {
           { label: "Replace Current", value: "replace" },
         ]);
         if (choice === "combine") {
+          modules.combineTool.loadSecondImage(file); // First, so that the tool doesn't ask for an image
           setActiveTool("combine");
-          modules.combineTool.loadSecondImage(file);
         } else if (choice === "replace") {
           loadImageFile(file);
         }

@@ -29,3 +29,22 @@ test("every command the frontend runs exists", async () => {
   expect(used.size).toBeGreaterThan(25);
   expect([...used].filter((name) => !(name in backend.commands))).toEqual([]);
 });
+
+test("every import points to a file that exists, and names something it exports", async () => {
+  const wrong = [];
+  for (const file of sources.filter((f) => f.endsWith(".js"))) {
+    const text = await read(file);
+    for (const [, path] of text.matchAll(/(?:from\s+|import\()"(\.[^"]+)"/g)) {
+      if (!(await Bun.file(join(WEB_DIR, file, "..", path)).exists())) wrong.push(`${file}: ${path}`);
+    }
+    // const { name } = await import("./file.js")
+    for (const [, names, path] of text.matchAll(/\{([^{}]+)\}\s*=\s*await import\("(\.[^"]+)"\)/g)) {
+      const target = Bun.file(join(WEB_DIR, file, "..", path));
+      const { exports } = new Bun.Transpiler({ loader: "js" }).scan((await target.exists()) ? await target.text() : "");
+      for (const name of names.split(",").map((n) => n.split(":")[0].trim()).filter(Boolean)) {
+        if (!exports.includes(name)) wrong.push(`${file}: ${name} from ${path}`);
+      }
+    }
+  }
+  expect(wrong).toEqual([]);
+});

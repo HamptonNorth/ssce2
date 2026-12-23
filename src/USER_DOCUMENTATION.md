@@ -46,7 +46,7 @@ SSCE2 is in development and has no release yet. Installation steps will be added
 **Method 3: Paste from Clipboard**
 1. Copy an image in another application (screenshot tool, web browser, etc.)
 2. In SSCE2, press Ctrl+V
-3. Choose "Replace" to open as new image, or "Combine" to add to existing
+3. If an image is already open, choose where to put the new one
 
 ### Supported Image Formats
 
@@ -203,9 +203,9 @@ Merge two images together side-by-side or stacked.
 
 **How to Use:**
 1. Open your first image
-2. Click Combine tool (or paste a second image)
+2. Choose the Combine tool, then press Ctrl+V to paste the second image, or drop it onto the canvas
 3. Choose position: Above, Below, Left, or Right
-4. Click "Apply" when positioned correctly
+4. Fine-tune with the arrow keys (Shift for 10px), then press Enter to confirm or Escape to cancel
 
 ### Fade Edges Tool (F)
 
@@ -536,8 +536,8 @@ For speed, learn the tool shortcuts:
 ### 6. Create Before/After Comparisons
 
 1. Open your "before" image
-2. Paste your "after" image (Ctrl+V)
-3. Choose "Combine" > "Right"
+2. Press **C** for Combine, then paste your "after" image (Ctrl+V)
+3. Choose "Right", then press Enter
 4. Both images appear side-by-side
 5. Add arrows pointing to differences
 

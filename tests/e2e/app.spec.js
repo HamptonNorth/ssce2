@@ -161,3 +161,63 @@ test("snapshots, About and Help", async ({ page, launch, home }) => {
   await page.getByText("Help", { exact: true }).click();
   await expect(page.locator("#markdown-content h1")).toHaveText("SSCE2 - User Guide");
 });
+
+for (const how of ["pasted", "dropped"]) {
+  test(`combine with a ${how} image`, async ({ page, launch, home, context }) => {
+    const size = () => page.evaluate(() => [document.getElementById("main-canvas").width, document.getElementById("main-canvas").height]);
+    const image = readFileSync(join(home, "pic.png")).toString("base64");
+    const addSecond = async () => {
+      if (how === "pasted") {
+        await page.keyboard.press("c");
+        await expect(page.locator("#toast-container")).toContainText("paste the second image");
+        await page.keyboard.press("Control+v");
+      } else {
+        await page.evaluate((data) => {
+          const dataTransfer = new DataTransfer();
+          dataTransfer.items.add(new File([Uint8Array.from(atob(data), (c) => c.charCodeAt(0))], "b.png", { type: "image/png" }));
+          document.getElementById("canvas-container").dispatchEvent(new DragEvent("drop", { dataTransfer, bubbles: true }));
+        }, image);
+        await page.getByRole("button", { name: "Combine Images" }).last().click();
+      }
+      await expect(page.locator("#dialog-combine")).toBeVisible();
+    };
+
+    await launch(join(home, "pic.png"));
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    await expect(page.locator("#filename")).toHaveText("pic.png");
+    await page.keyboard.press("Control+c");
+    await expect(page.locator("#toast-container")).toContainText("copied");
+    await drawLine(page);
+    const line = () => page.evaluate(() => import("/js/state.js").then((m) => m.modules.layerManager.getLayers()[1].data.startX));
+    const lineX = await line();
+
+    // Escape puts everything back, including the line that moved to make room
+    await addSecond();
+    await page.click('#dialog-combine [data-position="left"]');
+    await expect.poll(size).toEqual([256, 128]);
+    expect(await line()).toBe(lineX + 128);
+    await page.keyboard.press("Escape");
+    await expect.poll(size).toEqual([128, 128]);
+    expect(await layers(page)).toBe(2);
+    expect(await line()).toBe(lineX);
+
+    await addSecond();
+    await page.click('#dialog-combine [data-position="left"]');
+    await page.keyboard.press("Enter");
+    await expect.poll(size).toEqual([256, 128]);
+    expect(await layers(page)).toBe(3);
+
+    await page.keyboard.press("Control+z");
+    await expect.poll(() => layers(page)).toBe(2);
+    await expect.poll(size).toEqual([128, 128]);
+    expect(await line()).toBe(lineX);
+  });
+}
+
+test("Paste in the menu suggests Ctrl+V when the browser blocks it", async ({ page, launch, home }) => {
+  await launch(join(home, "pic.png"));
+  await page.evaluate(() => (navigator.clipboard.read = () => Promise.reject(new DOMException("Read permission denied.", "NotAllowedError"))));
+  await page.click("#file-menu-btn");
+  await page.click("#menu-paste");
+  await expect(page.locator("#toast-container")).toContainText("Press Ctrl+V instead");
+});

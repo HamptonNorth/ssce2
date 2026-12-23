@@ -426,7 +426,7 @@ export class LayerManager {
     if (size.width !== prevState.canvasWidth || size.height !== prevState.canvasHeight) {
       this.canvasManager.setSize(prevState.canvasWidth, prevState.canvasHeight);
       // Update zoom button since canvas size changed
-      import("../utils/zoom.js").then((zoom) => zoom.updateZoomButton());
+      import("./utils/zoom.js").then((zoom) => zoom.updateZoomButton());
     }
 
     // Re-render
@@ -456,7 +456,7 @@ export class LayerManager {
     if (size.width !== redoState.canvasWidth || size.height !== redoState.canvasHeight) {
       this.canvasManager.setSize(redoState.canvasWidth, redoState.canvasHeight);
       // Update zoom button since canvas size changed
-      import("../utils/zoom.js").then((zoom) => zoom.updateZoomButton());
+      import("./utils/zoom.js").then((zoom) => zoom.updateZoomButton());
     }
 
     // Re-render
@@ -485,6 +485,8 @@ export class LayerManager {
    * @param {number} dy - Y offset
    */
   offsetAllLayers(dx, dy) {
+    // Move copies, because the undo history holds the originals
+    this.layers = this.layers.map((layer) => ({ ...layer, data: { ...layer.data } }));
     for (const layer of this.layers) {
       switch (layer.type) {
         case "image":
