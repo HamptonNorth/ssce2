@@ -287,6 +287,23 @@ Draw semi-transparent rectangles to highlight areas.
 
 **Tip:** Yellow is the classic highlighter colour, but any colour works.
 
+### Redact Tool
+
+Hide names, faces, passwords and other private details.
+
+**How to Use:**
+1. Choose Redact from the More Tools menu
+2. Choose **Pixelate** or **Solid Block**
+3. Drag over what you want to hide. It is hidden as you drag.
+4. To adjust the area, drag it, its handles, or use the arrow keys. To hide something else, start dragging outside the area.
+
+Use **Solid Block** for passwords, account numbers and anything else that matters. Pixelated text can sometimes be worked out. Pixelate is best for faces and general detail.
+
+Redact changes the image itself, so what you hid is not in the saved file, even in a `.ssce` file. Ctrl+Z brings it back until you close the drawing. These are not changed:
+- **Text, arrows and other annotations** stay visible and can still be edited. Delete any that give something away.
+- **Snapshots** you took earlier still show the original, and are saved in the `.ssce` file. Redact before you take a snapshot.
+- **The file you opened** stays as it was until you save over it.
+
 ### Combine Tool (C)
 
 Merge two images together side-by-side or stacked. The canvas grows to hold both, whatever their sizes.

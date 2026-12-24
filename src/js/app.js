@@ -22,6 +22,7 @@ import { CutTool } from "./tools/cut.js";
 import { FadeEdgesTool } from "./tools/fade-edges.js";
 import { BordersTool } from "./tools/borders.js";
 import { FillTool } from "./tools/fill.js";
+import { RedactTool } from "./tools/redact.js";
 import { loadColours } from "./utils/colours.js";
 import { printImage } from "./utils/export.js";
 import { showToast } from "./utils/toast.js";
@@ -156,6 +157,7 @@ async function init() {
   modules.fadeEdgesTool = new FadeEdgesTool(modules.canvasManager, modules.layerManager, notifyLayerChange);
   modules.bordersTool = new BordersTool(modules.canvasManager, modules.layerManager, notifyLayerChange);
   modules.fillTool = new FillTool(modules.canvasManager, modules.layerManager, () => state.currentColour, notifyLayerChange);
+  modules.redactTool = new RedactTool(modules.canvasManager, modules.layerManager, notifyLayerChange);
 
   // Initialize canvas resize handles
   const canvasWrapper = document.getElementById("canvas-wrapper");

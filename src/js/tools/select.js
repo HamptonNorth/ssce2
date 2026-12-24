@@ -836,7 +836,9 @@ export class SelectTool {
     const { canvas } = this.canvasManager;
     const { layers } = this.layerManager;
     this.draggedImages ??= new Map(this.selectedLayerIndices.filter((i) => layers[i].type === "image").map((i) => {
-      const copy = layers[i].data.image.cloneNode();
+      const { image } = layers[i].data;
+      const copy = image.cloneNode();
+      if (copy instanceof HTMLCanvasElement) copy.getContext("2d").drawImage(image, 0, 0); // From the Redact tool. Cloning leaves it empty.
       copy.className = "dragged-image";
       canvas.parentElement.append(copy);
       return [i, copy];

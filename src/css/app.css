@@ -254,7 +254,8 @@ body {
 #main-canvas.cursor-arrow,
 #main-canvas.cursor-line,
 #main-canvas.cursor-shape,
-#main-canvas.cursor-highlight {
+#main-canvas.cursor-highlight,
+#main-canvas.cursor-redact {
     cursor: crosshair;
 }
 

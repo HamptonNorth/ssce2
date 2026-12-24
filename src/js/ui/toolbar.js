@@ -11,7 +11,7 @@ import { showPropertyCard } from "./property-cards/index.js";
 // ============================================================================
 
 // List of tools that appear in the "More Tools" dropdown
-const MORE_TOOLS = ["cut", "crop", "steps", "symbols", "combine", "highlight", "fade-edges", "borders", "fill"];
+const MORE_TOOLS = ["cut", "crop", "steps", "symbols", "combine", "highlight", "fade-edges", "borders", "fill", "redact"];
 
 // ============================================================================
 // Submenu Positioning
@@ -337,6 +337,7 @@ export function setActiveTool(toolName) {
   if (state.currentTool === "fade-edges") modules.fadeEdgesTool.deactivate();
   if (state.currentTool === "borders") modules.bordersTool.deactivate();
   if (state.currentTool === "fill") modules.fillTool.deactivate();
+  if (state.currentTool === "redact") modules.redactTool.deactivate();
 
   state.currentTool = toolName;
   persistState("currentTool", toolName);
@@ -400,6 +401,7 @@ export function setActiveTool(toolName) {
   if (toolName === "fade-edges") modules.fadeEdgesTool.activate();
   if (toolName === "borders") modules.bordersTool.activate();
   if (toolName === "fill") modules.fillTool.activate();
+  if (toolName === "redact") modules.redactTool.activate();
 }
 
 /**

@@ -20,6 +20,7 @@ import { ShapeCard } from "./shape-card.js";
 import { HighlightCard } from "./highlight-card.js";
 import { BordersCard } from "./borders-card.js";
 import { FillCard } from "./fill-card.js";
+import { RedactCard } from "./redact-card.js";
 
 // Card registry - maps tool name to card class
 const cardRegistry = {
@@ -32,6 +33,7 @@ const cardRegistry = {
   highlight: HighlightCard,
   borders: BordersCard,
   fill: FillCard,
+  redact: RedactCard,
 };
 
 // Tools that don't have property cards

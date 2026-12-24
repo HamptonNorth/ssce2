@@ -668,6 +668,145 @@ test("Fill fills everything transparent, behind all images, and as the canvas gr
   expect((await look(100, 160)).opaque).toBe(false);
 });
 
+test("Redact hides part of every image for good, and can be adjusted", async ({ page, launch, home, choose }) => {
+  // Two images on top of each other, with thin black and white stripes, and a line above them
+  const png = await (async () => {
+    await launch();
+    return page.evaluate(() => {
+      const canvas = Object.assign(document.createElement("canvas"), { width: 200, height: 200 });
+      const c = canvas.getContext("2d");
+      for (let x = 0; x < 200; x++) {
+        c.fillStyle = x % 2 ? "#000000" : "#ffffff";
+        c.fillRect(x, 0, 1, 200);
+      }
+      return canvas.toDataURL().split(",")[1];
+    });
+  })();
+  writeFileSync(join(home, "stripes.png"), Buffer.from(png, "base64"));
+  choose(join(home, "stripes.png"));
+  await page.keyboard.press("Control+o");
+  await expect(page.locator("#filename")).toHaveText("stripes.png");
+  await paste(page, png);
+  await expect.poll(() => canvasSize(page)).toEqual([200, 400]);
+  await page.evaluate(() => import("/js/state.js").then(({ modules }) => {
+    modules.layerManager.layers[1].data.y = 0;
+    modules.layerManager.fitCanvas([1]);
+  }));
+  expect(await canvasSize(page)).toEqual([200, 200]);
+  await drawLine(page);
+
+  /** Whether each image still has its stripes at a point: true, false, or the colour if it is solid */
+  const stripes = (x, y) => page.evaluate(([x, y]) => import("/js/state.js").then(({ modules }) => modules.layerManager.layers.filter((l) => l.type === "image").map(({ data }) => {
+    const c = Object.assign(document.createElement("canvas"), { width: 2, height: 1 }).getContext("2d");
+    c.drawImage(data.image, -x, -y);
+    const [r, g, b, , r2] = c.getImageData(0, 0, 2, 1).data;
+    if (Math.abs(r - r2) > 200) return true;
+    return b > 250 && r < 5 && g < 5 ? "blue" : r < 5 ? "black" : false;
+  })), [x, y]);
+  const drag = async (x1, y1, x2, y2) => {
+    const canvas = page.locator("#main-canvas");
+    await canvas.hover({ position: { x: x1, y: y1 } });
+    await page.mouse.down();
+    const box = await canvas.boundingBox();
+    await page.mouse.move(box.x + x2, box.y + y2, { steps: 3 });
+    await page.mouse.up();
+  };
+  const settled = () => expect.poll(() => page.evaluate(() => document.getElementById("property-card-container").getAnimations().length)).toBe(0); // The canvas moves with the panel
+
+  await page.click("#btn-more-tools");
+  await page.click("#more-tool-redact");
+  await settled();
+  await drag(110, 110, 60, 60); // Backwards
+  expect(await page.evaluate(() => document.getElementById("selection-canvas").getContext("2d").getImageData(60, 60, 1, 1).data[3])).toBeGreaterThan(250); // A handle
+  expect(await stripes(80, 80)).toEqual([false, false]);
+  expect(await stripes(20, 80)).toEqual([true, true]);
+  expect(await stripes(130, 80)).toEqual([true, true]);
+  expect(await layers(page)).toBe(3); // The line is still separate
+
+  // Moving the area brings back what it no longer covers
+  await drag(85, 85, 145, 85);
+  expect(await stripes(80, 80)).toEqual([true, true]);
+  expect(await stripes(140, 80)).toEqual([false, false]);
+  await drag(170, 85, 198, 85); // Its right edge
+  expect(await stripes(190, 80)).toEqual([false, false]);
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("ArrowUp");
+
+  // A new area leaves the first one hidden. A new setting changes only the new one.
+  await drag(10, 150, 50, 260); // Past the edge
+  expect(await stripes(140, 80)).toEqual([false, false]);
+  expect(await stripes(30, 199)).toEqual([false, false]);
+  await page.click('.property-card [data-value="solid"]');
+  expect(await stripes(30, 199)).toEqual(["black", "black"]);
+  await page.click('.property-card [data-colour="#0000FF"]');
+  expect(await stripes(30, 199)).toEqual(["blue", "blue"]);
+  expect(await stripes(140, 80)).toEqual([false, false]);
+  await settled();
+
+  // Starting just outside an area, near its corner handle, starts another one
+  await drag(54, 146, 80, 130);
+  expect(await stripes(30, 199)).toEqual(["blue", "blue"]);
+  expect(await stripes(46, 152)).toEqual(["blue", "blue"]);
+  expect(await stripes(70, 135)).toEqual(["blue", "blue"]);
+  await page.keyboard.press("Control+z");
+  expect(await stripes(70, 135)).toEqual([true, true]);
+
+  // One undo for each area
+  await page.keyboard.press("Control+z");
+  expect(await stripes(30, 199)).toEqual([true, true]);
+  expect(await stripes(140, 80)).toEqual([false, false]);
+  await page.keyboard.press("Control+z");
+  expect(await stripes(140, 80)).toEqual([true, true]);
+  await page.keyboard.press("Control+y");
+  await page.keyboard.press("Control+y");
+  expect(await stripes(30, 199)).toEqual(["blue", "blue"]);
+
+  // The original is not in a saved file
+  const saved = join(home, "redacted.ssce");
+  choose(saved);
+  await page.keyboard.press("Control+s");
+  await expect(page.locator("#filename")).toHaveText("redacted.ssce");
+  expect(readFileSync(saved, "utf8")).not.toContain(png);
+  await page.keyboard.press("Control+n");
+  await page.keyboard.press("Control+o");
+  await expect.poll(() => layers(page)).toBe(3);
+  expect(await stripes(30, 199)).toEqual(["blue", "blue"]);
+  expect(await stripes(140, 80)).toEqual([false, false]);
+  await page.keyboard.press("Control+z"); // Removes the line
+  await page.keyboard.press("Control+z"); // Removes the second image
+  await expect.poll(() => layers(page)).toBe(1);
+  expect(await stripes(140, 80)).toEqual([false]);
+});
+
+test("a redacted image can still be dragged past the edge", async ({ page, launch, home }) => {
+  await launch(join(home, "pic.png"));
+  await expect(page.locator("#filename")).toHaveText("pic.png");
+  await paste(page, await makePng(page, 60, 60));
+  await expect.poll(() => canvasSize(page)).toEqual([128, 188]);
+  await page.evaluate(() => import("/js/ui/toolbar.js").then((m) => m.setActiveTool("redact")));
+  await expect.poll(() => page.evaluate(() => document.getElementById("property-card-container").getAnimations().length)).toBe(0);
+  const canvas = page.locator("#main-canvas");
+  await canvas.hover({ position: { x: 5, y: 135 } });
+  await page.mouse.down();
+  await canvas.hover({ position: { x: 30, y: 160 } });
+  await page.mouse.up();
+  await page.keyboard.press("Escape");
+  await expect.poll(() => page.evaluate(() => document.getElementById("property-card-container").offsetHeight)).toBeLessThan(2);
+  await canvas.hover({ position: { x: 50, y: 180 } });
+  await page.mouse.down();
+  const box = await canvas.boundingBox();
+  await page.mouse.move(box.x + 170, box.y + 180, { steps: 3 });
+  const shown = await page.evaluate(() => {
+    const image = document.querySelector(".dragged-image");
+    const c = Object.assign(document.createElement("canvas"), { width: 1, height: 1 }).getContext("2d");
+    c.drawImage(image, -50, -50);
+    return [image.tagName, c.getImageData(0, 0, 1, 1).data[1] > 250];
+  });
+  await page.mouse.up();
+  expect(shown).toEqual(["CANVAS", true]);
+  await expect.poll(() => canvasSize(page).then(([width]) => width)).toBeGreaterThan(128);
+});
+
 test("Borders goes around all of several images", async ({ page, launch, home }) => {
   await launch(join(home, "pic.png"));
   await expect(page.locator("#filename")).toHaveText("pic.png");
