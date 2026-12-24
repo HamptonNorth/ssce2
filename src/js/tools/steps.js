@@ -1,17 +1,12 @@
 /**
  * Steps Tool
- * Places numbered steps (1-9) at click position using configurable symbols
+ * Places numbered steps (1-20) at click position using configurable symbols
  * Right-click opens dialog to set step number
- * Symbols are loaded from .env STEPS config
+ * Symbols come from the settings
  */
 
 import { state } from "../state.js";
-
-/**
- * Default circled digit Unicode characters (U+2460 to U+2468)
- * Used if no config provided
- */
-const DEFAULT_STEPS = ["①", "②", "③", "④", "⑤", "⑥", "⑦", "⑧", "⑨"];
+import { getSteps, getSymbolSizes, getToolConfig } from "../utils/config.js";
 
 export class StepsTool {
   constructor(canvasManager, layerManager) {
@@ -21,9 +16,9 @@ export class StepsTool {
     this.canvas = document.getElementById("main-canvas");
 
     // Step symbols from config (set via setSteps)
-    this.steps = DEFAULT_STEPS;
+    this.steps = getSteps();
 
-    // Current step counter (1-9)
+    // Current step counter
     this.currentStep = 1;
 
     // Bind event handlers
@@ -82,12 +77,12 @@ export class StepsTool {
 
     // Get current state
     const colour = state.currentColour;
-    const size = state.textSize; // Reuse text size setting (xs, sm, md, lg)
+    const size = getToolConfig("steps", "size") || "md";
     const stepNumber = this.currentStep;
     const symbol = this.getCurrentStepSymbol();
 
     // Add step layer
-    this.layerManager.addStepLayer(x, y, stepNumber, symbol, colour, size);
+    this.layerManager.addStepLayer(x, y, stepNumber, symbol, colour, size, getSymbolSizes()[size]);
 
     // Increment counter (wrap at max steps back to 1)
     this.currentStep = (this.currentStep % this.steps.length) + 1;
@@ -117,19 +112,5 @@ export class StepsTool {
     import("../ui/dialogs/index.js").then((dialogs) => {
       dialogs.showStepsResetDialog();
     });
-  }
-
-  /**
-   * Get current colour from state
-   */
-  getColour() {
-    return state.currentColour;
-  }
-
-  /**
-   * Get current size from state
-   */
-  getSize() {
-    return state.textSize;
   }
 }

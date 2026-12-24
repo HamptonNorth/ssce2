@@ -44,8 +44,7 @@ export function getLayerBounds(layer, ctx) {
     right = left + maxWidth;
     bottom = top + height;
   } else if (layer.type === "step") {
-    const sizeConfig = getTextSize(layer.data.size);
-    ctx.font = `${sizeConfig.fontWeight} ${sizeConfig.fontSize}px system-ui, -apple-system, sans-serif`;
+    ctx.font = `${getTextSize(layer.data.size).fontWeight} ${getSymbolPixels(layer.data)}px system-ui, -apple-system, sans-serif`;
     ctx.textBaseline = "alphabetic";
     const metrics = ctx.measureText(layer.data.symbol);
     const glyphTop = metrics.fontBoundingBoxAscent - metrics.actualBoundingBoxAscent;

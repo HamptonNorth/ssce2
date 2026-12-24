@@ -3,14 +3,14 @@
  *
  * Properties:
  * - Colour (palette + custom + eyedropper)
- * - Size (XS/SM/MD/LG presets) - shares textSize with Text tool
+ * - Size, the same choice as for symbols
  */
 
 import { BasePropertyCard } from "./base-card.js";
 import { createColourPicker } from "../components/colour-picker.js";
-import { createButtonGroup } from "../components/button-group.js";
+import { createSymbolSizeGroup } from "../components/button-group.js";
 import { state, persistState } from "../../state.js";
-import { getToolConfig, setToolConfig, getTextSize } from "../../utils/config.js";
+import { setToolConfig } from "../../utils/config.js";
 import { getPaletteColours } from "../../utils/colours.js";
 
 export class StepsCard extends BasePropertyCard {
@@ -32,7 +32,6 @@ export class StepsCard extends BasePropertyCard {
 
     // Get current values from state or config
     const currentColour = state.currentColour;
-    const currentSize = state.textSize || getToolConfig("steps", "size") || "md";
 
     // === Colour Section ===
     const colourSection = document.createElement("div");
@@ -53,10 +52,7 @@ export class StepsCard extends BasePropertyCard {
 
     // === Size Section ===
     const sizeSection = document.createElement("div");
-    this.sizeGroup = createStepSizeGroup({
-      value: currentSize,
-      onChange: (size) => this.handleSizeChange(size),
-    });
+    this.sizeGroup = createSymbolSizeGroup("steps");
     sizeSection.appendChild(this.sizeGroup.element);
     this.registerComponent(this.sizeGroup);
     content.appendChild(sizeSection);
@@ -84,25 +80,6 @@ export class StepsCard extends BasePropertyCard {
   }
 
   /**
-   * Handle size change
-   * @param {string} size
-   */
-  handleSizeChange(size) {
-    // Update global state (textSize is shared by text, steps, symbols tools)
-    state.textSize = size;
-    persistState("textSize", size);
-
-    // Update toolbar text size display if it exists
-    const display = document.getElementById("current-text-size");
-    if (display) {
-      display.textContent = size.toUpperCase();
-    }
-
-    // Save to tool-specific config
-    setToolConfig("steps", "size", size);
-  }
-
-  /**
    * Handle height change (e.g., custom colour panel toggled)
    */
   handleHeightChange() {
@@ -110,30 +87,4 @@ export class StepsCard extends BasePropertyCard {
       import("../../utils/zoom.js").then((zoom) => zoom.recalculateZoom(true));
     }, 50);
   }
-}
-
-/**
- * Create a step size button group
- * @param {Object} options
- * @param {string} options.value - Current size (xs, sm, md, lg)
- * @param {Function} options.onChange - Callback
- * @returns {Object} Button group component
- */
-function createStepSizeGroup(options = {}) {
-  const { value = "md", onChange = () => {} } = options;
-
-  // Get text sizes from centralized config (steps use same sizes as text)
-  const presets = ["xs", "sm", "md", "lg"];
-  const buttons = presets.map((size) => ({
-    value: size,
-    label: size.toUpperCase(),
-    title: `${getTextSize(size).fontSize}px`,
-  }));
-
-  return createButtonGroup({
-    label: "Step Size",
-    buttons,
-    value,
-    onChange,
-  });
 }

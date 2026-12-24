@@ -184,12 +184,13 @@ export class LayerManager {
    * Add a step layer (circled number)
    * @param {number} x
    * @param {number} y
-   * @param {number} stepNumber - The step number (1-9)
-   * @param {string} symbol - The circled digit character (①②③④⑤⑥⑦⑧⑨)
+   * @param {number} stepNumber - The step number
+   * @param {string} symbol - The circled number
    * @param {string} colour - Hex colour
-   * @param {string} size - Size name: xs, sm, md, lg
+   * @param {string} size - Size name: xs, sm, md, lg. Older versions use this.
+   * @param {number} pixels - The size
    */
-  addStepLayer(x, y, stepNumber, symbol, colour, size) {
+  addStepLayer(x, y, stepNumber, symbol, colour, size, pixels) {
     const layer = {
       type: "step",
       id: this.generateId(),
@@ -200,6 +201,7 @@ export class LayerManager {
         y,
         colour,
         size,
+        pixels,
       },
     };
 

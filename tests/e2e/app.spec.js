@@ -881,6 +881,41 @@ test("symbols: sizes, and the user's own list", async ({ page, launch, home }) =
   await expect.poll(symbols).toHaveLength(40);
 });
 
+test("steps: up to 20, in the same sizes as symbols", async ({ page, launch, home }) => {
+  await launch(join(home, "pic.png"));
+  await expect(page.locator("#filename")).toHaveText("pic.png");
+  await paste(page, await makePng(page, 400, 300));
+  await expect.poll(() => canvasSize(page)).toEqual([400, 428]);
+  await page.click("#btn-more-tools");
+  await page.click("#more-tool-steps");
+  await expect(page.locator("#text-options")).toBeHidden();
+  await expect.poll(() => page.evaluate(() => document.getElementById("property-card-container").getAnimations().length)).toBe(0);
+
+  // Start at 18 instead of clicking 17 times
+  const canvas = page.locator("#main-canvas");
+  await canvas.click({ button: "right", position: { x: 50, y: 50 } });
+  await page.fill("#steps-reset-number", "18");
+  await page.press("#steps-reset-number", "Enter");
+  let x = 20;
+  for (const size of ["xs", "sm", "md", "lg"]) {
+    await page.click(`.property-card [data-value="${size}"]`);
+    await canvas.click({ position: { x, y: 200 } });
+    x += 80;
+  }
+  const steps = await page.evaluate(() => Promise.all([import("/js/state.js"), import("/js/utils/smart-guides.js")]).then(([{ modules }, { getLayerBounds }]) => modules.layerManager.layers.filter((l) => l.type === "step").map((l) => {
+    const { left, right } = getLayerBounds(l, modules.canvasManager.ctx);
+    return [l.data.symbol, l.data.pixels, right - left];
+  })));
+  expect(steps.map(([symbol, pixels]) => [symbol, pixels])).toEqual([["⑱", 16], ["⑲", 24], ["⑳", 36], ["①", 48]]);
+  expect(steps[3][2]).toBeGreaterThan(steps[0][2] * 2);
+
+  // The whole of a large one can be selected
+  await page.keyboard.press("v");
+  await expect.poll(() => page.evaluate(() => document.getElementById("property-card-container").offsetHeight)).toBeLessThan(2);
+  await canvas.click({ position: { x: 260 + steps[3][2] - 4, y: 230 } });
+  expect(await page.evaluate(() => import("/js/state.js").then(({ modules }) => modules.selectTool.selectedLayerIndices.length))).toBe(1);
+});
+
 test("Borders goes around all of several images", async ({ page, launch, home }) => {
   await launch(join(home, "pic.png"));
   await expect(page.locator("#filename")).toHaveText("pic.png");

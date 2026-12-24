@@ -22,6 +22,10 @@ describe("symbols", () => {
     expect(new Set(bundled.symbols).size).toBe(40);
   });
 
+  test("steps go to 20", () => {
+    expect(bundled.steps.join("")).toBe("①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳");
+  });
+
   test("have their own sizes, except in older drawings", () => {
     expect(bundled.symbolSizes).toEqual({ xs: 16, sm: 24, md: 36, lg: 48 });
     expect(getSymbolPixels({ size: "md", pixels: 36 })).toBe(36);

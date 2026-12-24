@@ -263,9 +263,9 @@ Add text labels and annotations.
 Add numbered circles for step-by-step instructions.
 
 **How to Use:**
-1. Click to place step 1
-2. Click again to place step 2, and so on
-3. Numbers auto-increment
+1. Choose a colour, and a size: 16, 24, 36 or 48 pixels
+2. Click to place step 1
+3. Click again to place step 2, and so on up to 20
 
 **Right-click** on the canvas to change the next step number.
 

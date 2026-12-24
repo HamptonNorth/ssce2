@@ -10,6 +10,22 @@
  * Designed for use in property cards.
  */
 
+import { getSymbolSizes, getToolConfig, setToolConfig } from "../../utils/config.js";
+
+/**
+ * Create a choice of sizes for a tool that places symbols
+ * @param {string} tool - "symbols" or "steps"
+ * @returns {Object} Button group component
+ */
+export function createSymbolSizeGroup(tool) {
+  return createButtonGroup({
+    label: "Size (px)",
+    buttons: Object.entries(getSymbolSizes()).map(([value, pixels]) => ({ value, label: pixels, title: value.toUpperCase() })),
+    value: getToolConfig(tool, "size") || "md",
+    onChange: (size) => setToolConfig(tool, "size", size),
+  });
+}
+
 /**
  * Create a button group component
  * @param {Object} options Configuration options

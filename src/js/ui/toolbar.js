@@ -361,8 +361,8 @@ export function setActiveTool(toolName) {
   // Show/hide line options (visible for shape tool only - arrow/line have property cards)
   document.getElementById("line-options").classList.toggle("hidden", toolName !== "shape");
 
-  // Show/hide text options (visible for text, steps, and shape tools - they share size settings)
-  document.getElementById("text-options").classList.toggle("hidden", toolName !== "text" && toolName !== "steps" && toolName !== "shape");
+  // Show/hide text options (visible for text and shape tools - they share size settings)
+  document.getElementById("text-options").classList.toggle("hidden", toolName !== "text" && toolName !== "shape");
 
   // Show/hide shape options (visible only for shape tool)
   const shapeOptions = document.getElementById("shape-options");
@@ -438,7 +438,7 @@ function moveMoreToolToMainToolbar(menuButton) {
 /**
  * Update size dropdown labels based on active tool
  * Shape tool shows border widths (1px, 2px, 4px, 8px)
- * Text/Steps/Symbols tools show text sizes (XS 12px, SM 16px, MD 20px, LG 28px)
+ * Text tool shows text sizes (XS 12px, SM 16px, MD 20px, LG 28px)
  * @param {string} toolName - The active tool name
  */
 function updateSizeLabels(toolName) {
@@ -467,7 +467,7 @@ function updateSizeLabels(toolName) {
       currentSizeDisplay.textContent = widths[state.textSize] || "4px";
     }
   } else {
-    // Text/Steps/Symbols tools: show text sizes
+    // Text tool: show text sizes
     const labels = {
       xs: "XS (12px)",
       sm: "SM (16px)",

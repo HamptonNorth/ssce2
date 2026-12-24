@@ -266,7 +266,7 @@ export async function saveSymbols(symbols) {
 }
 
 /**
- * Get the sizes of new symbols
+ * Get the sizes of new symbols and steps
  * @returns {Object} Pixels for each size name
  */
 export function getSymbolSizes() {
@@ -274,7 +274,7 @@ export function getSymbolSizes() {
 }
 
 /**
- * Get the size of a symbol layer in pixels
+ * Get the size of a symbol or step layer in pixels
  * @param {Object} data - The layer's data. Older drawings have no pixels, and used the text sizes.
  * @returns {number}
  */
@@ -287,7 +287,7 @@ export function getSymbolPixels({ pixels, size }) {
  * @returns {string[]} Array of step number characters (①②③...)
  */
 export function getSteps() {
-  return defaults?.steps ?? ["①", "②", "③", "④", "⑤", "⑥", "⑦", "⑧", "⑨"];
+  return defaults?.steps ?? ["①", "②", "③", "④", "⑤", "⑥", "⑦", "⑧", "⑨", "⑩", "⑪", "⑫", "⑬", "⑭", "⑮", "⑯", "⑰", "⑱", "⑲", "⑳"];
 }
 
 /**
@@ -446,7 +446,7 @@ function getFallbackDefaults() {
       narrow: { name: "Narrow", angle: 15, lengthRatio: 0.18 },
     },
     symbols: ["⛔", "🚫", "🔑", "🔒", "🔓", "❌", "✔", "🟢", "⚫"],
-    steps: ["①", "②", "③", "④", "⑤", "⑥", "⑦", "⑧", "⑨"],
+    steps: ["①", "②", "③", "④", "⑤", "⑥", "⑦", "⑧", "⑨", "⑩", "⑪", "⑫", "⑬", "⑭", "⑮", "⑯", "⑰", "⑱", "⑲", "⑳"],
     canvas: {
       defaultWidth: 800,
       defaultHeight: 600,

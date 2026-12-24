@@ -370,12 +370,9 @@ export class CanvasManager {
   renderStepLayer(layer) {
     const { symbol, x, y, colour, size } = layer.data;
 
-    // Get size config from centralized defaults
-    const sizeConfig = getTextSize(size);
-
     this.ctx.save();
     this.ctx.fillStyle = colour;
-    this.ctx.font = `${sizeConfig.fontWeight} ${sizeConfig.fontSize}px system-ui, -apple-system, sans-serif`;
+    this.ctx.font = `${getTextSize(size).fontWeight} ${getSymbolPixels(layer.data)}px system-ui, -apple-system, sans-serif`;
     this.ctx.textBaseline = "top";
 
     // Render the circled digit symbol

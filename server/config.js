@@ -6,8 +6,11 @@ import pkg from "../package.json";
 import { writeInto } from "./files.js";
 import { configDir, expandHome } from "./paths.js";
 
-/** The standard symbols before there were 40. Saving any setting used to save these too. */
-const OLD_SYMBOLS = JSON.stringify(["⛔", "🚫", "🔑", "🔒", "🔓", "❌", "✔", "🟢", "⚫", "🇦🇽", "🇬🇧", "🙂", "🚹", "🚺", "🚻"]);
+/** The standard lists before they were longer. Saving any setting used to save these too. */
+const OLD_LISTS = {
+  symbols: ["⛔", "🚫", "🔑", "🔒", "🔓", "❌", "✔", "🟢", "⚫", "🇦🇽", "🇬🇧", "🙂", "🚹", "🚺", "🚻"],
+  steps: ["①", "②", "③", "④", "⑤", "⑥", "⑦", "⑧", "⑨"],
+};
 
 const userConfigPath = () => join(configDir(), "defaults.json");
 
@@ -26,7 +29,9 @@ export function configCommands(webDir) {
     /** Returns JSON text with "~" expanded in the paths section. */
     async get_defaults_config() {
       const user = await readUserConfig();
-      if (JSON.stringify(user.symbols) === OLD_SYMBOLS) delete user.symbols;
+      for (const [name, old] of Object.entries(OLD_LISTS)) {
+        if (JSON.stringify(user[name]) === JSON.stringify(old)) delete user[name];
+      }
       const config = { ...(await readJson(join(webDir, "config/defaults.json"))), ...user };
       for (const [key, value] of Object.entries(config.paths || {})) {
         if (typeof value === "string") config.paths[key] = expandHome(value);

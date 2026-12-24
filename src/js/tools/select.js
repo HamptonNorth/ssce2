@@ -514,21 +514,7 @@ export class SelectTool {
 
       // Bounding box starts at y + glyphTop (where actual content begins)
       return x >= layer.data.x - hitMargin && x <= layer.data.x + width + hitMargin && y >= layer.data.y + glyphTop - hitMargin && y <= layer.data.y + glyphTop + height + hitMargin;
-    } else if (layer.type === "step") {
-      // Use actual font metrics for accurate bounding box
-      const ctx = this.canvasManager.ctx;
-      const sizeConfig = getTextSize(layer.data.size);
-      ctx.font = `${sizeConfig.fontWeight} ${sizeConfig.fontSize}px system-ui, -apple-system, sans-serif`;
-      ctx.textBaseline = "alphabetic";
-      const metrics = ctx.measureText(layer.data.symbol);
-
-      // When rendered with textBaseline='top', actual glyph starts below y
-      const glyphTop = metrics.fontBoundingBoxAscent - metrics.actualBoundingBoxAscent;
-      const width = metrics.width;
-      const height = metrics.actualBoundingBoxAscent + metrics.actualBoundingBoxDescent;
-
-      return x >= layer.data.x - hitMargin && x <= layer.data.x + width + hitMargin && y >= layer.data.y + glyphTop - hitMargin && y <= layer.data.y + glyphTop + height + hitMargin;
-    } else if (layer.type === "symbol") {
+    } else if (layer.type === "step" || layer.type === "symbol") {
       const { left, right, top, bottom } = getLayerBounds(layer, this.canvasManager.ctx);
       return x >= left - hitMargin && x <= right + hitMargin && y >= top - hitMargin && y <= bottom + hitMargin;
     } else if (layer.type === "shape" || layer.type === "highlight") {
@@ -679,24 +665,7 @@ export class SelectTool {
         const height = firstMetrics.actualBoundingBoxAscent + (lines.length - 1) * fontSize * lineHeightMult + lastMetrics.actualBoundingBoxDescent;
 
         ctx.strokeRect(layer.data.x - 5, layer.data.y + glyphTop - 5, width + 10, height + 10);
-      } else if (layer.type === "step") {
-        // Draw bounding box around step using actual font metrics
-        ctx.strokeStyle = "#3B82F6";
-        ctx.lineWidth = 2;
-        ctx.setLineDash([5, 5]);
-
-        const sizeConfig = getTextSize(layer.data.size);
-        ctx.font = `${sizeConfig.fontWeight} ${sizeConfig.fontSize}px system-ui, -apple-system, sans-serif`;
-        ctx.textBaseline = "alphabetic";
-        const metrics = ctx.measureText(layer.data.symbol);
-
-        // When rendered with textBaseline='top', actual glyph starts below y
-        const glyphTop = metrics.fontBoundingBoxAscent - metrics.actualBoundingBoxAscent;
-        const width = metrics.width;
-        const height = metrics.actualBoundingBoxAscent + metrics.actualBoundingBoxDescent;
-
-        ctx.strokeRect(layer.data.x - 5, layer.data.y + glyphTop - 5, width + 10, height + 10);
-      } else if (layer.type === "symbol") {
+      } else if (layer.type === "step" || layer.type === "symbol") {
         const { left, right, top, bottom } = getLayerBounds(layer, this.canvasManager.ctx);
         ctx.strokeStyle = "#3B82F6";
         ctx.lineWidth = 2;

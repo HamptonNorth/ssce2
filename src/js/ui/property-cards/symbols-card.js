@@ -9,10 +9,10 @@
  */
 
 import { BasePropertyCard } from "./base-card.js";
-import { createButtonGroup } from "../components/button-group.js";
+import { createSymbolSizeGroup } from "../components/button-group.js";
 import { showEditSymbolsDialog } from "../dialogs/index.js";
 import { modules } from "../../state.js";
-import { getToolConfig, setToolConfig, getSymbols, getSymbolSizes } from "../../utils/config.js";
+import { setToolConfig, getSymbols } from "../../utils/config.js";
 
 export class SymbolsCard extends BasePropertyCard {
   constructor() {
@@ -51,12 +51,7 @@ export class SymbolsCard extends BasePropertyCard {
 
     // === Size Section ===
     const sizeSection = document.createElement("div");
-    this.sizeGroup = createButtonGroup({
-      label: "Size (px)",
-      buttons: Object.entries(getSymbolSizes()).map(([value, pixels]) => ({ value, label: pixels, title: value.toUpperCase() })),
-      value: getToolConfig("symbols", "size") || "md",
-      onChange: (size) => setToolConfig("symbols", "size", size),
-    });
+    this.sizeGroup = createSymbolSizeGroup("symbols");
     sizeSection.appendChild(this.sizeGroup.element);
     this.registerComponent(this.sizeGroup);
     content.appendChild(sizeSection);

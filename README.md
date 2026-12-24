@@ -10,7 +10,7 @@ A lightweight editor for annotating screenshots. SSCE2 is a single executable bu
 - **Arrows & Lines** - Click and drag to draw with customizable colors and styles (solid, dashed, dotted)
 - **Rectangles** - Draw rectangles with borders and fills, square or rounded corners, corner resize handles
 - **Text** - Click to place text with size options (XS, SM, MD, LG)
-- **Steps** - Numbered circled digits for tutorials
+- **Steps** - Numbered circles from 1 to 20 for tutorials, in four sizes
 - **Symbols** - Insert emoji symbols in four sizes, from a list you can change
 - **Highlight** - Semi-transparent overlays for emphasis
 - **Redact** - Hide part of an image for good, with large pixels or a solid block
