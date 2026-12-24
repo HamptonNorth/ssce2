@@ -1,6 +1,6 @@
 # SSCE2 - User Guide
 
-**Version:** 2.0.0 (in development)  
+**Version:** 0.9.0 (in development)  
 **Last Updated:** December 2026
 
 A simple, powerful screen capture editor for annotating screenshots and images. Add arrows, text, highlights, and more with an intuitive interface.
@@ -82,7 +82,7 @@ Install the new version the same way, after closing SSCE2. Your settings and dra
 
 ### Capturing the Screen
 
-- **Linux:** right-click SSCE2 in the menu and choose **Capture Area**. This needs Spectacle (KDE) or gnome-screenshot. On KDE you can give it a key: open System Settings > Keyboard > Shortcuts, add the application SSCE2, and set a shortcut for "Capture Area".
+- **Linux:** in SSCE2, choose **File > Capture > Capture Area** or **Capture Window**. See [Capture from the Screen](#opening-an-image).
 - **Windows:** press Win+Shift+S and select an area, then press Ctrl+V in SSCE2.
 - **macOS:** press Ctrl+Cmd+Shift+4 and select an area, then press Cmd+V in SSCE2.
 
@@ -104,6 +104,17 @@ Install the new version the same way, after closing SSCE2. Your settings and dra
 1. Copy an image in another application (screenshot tool, web browser, etc.)
 2. In SSCE2, press Ctrl+V
 3. If an image is already open, choose where to put the new one
+
+**Method 4: Capture from the Screen (Linux)**
+1. Click **File > Capture > Capture Area** or **Capture Window**. Or, without opening SSCE2 first, right-click SSCE2 in the application menu.
+2. Select the area, or click the window. Press Escape to cancel.
+3. The capture opens as a new image. If you have unsaved changes, SSCE2 asks before replacing them.
+
+*KDE:* this uses Spectacle. SSCE2 gets out of the way while you select. To give captures a key, open System Settings > Keyboard > Shortcuts, add the application SSCE2, and set a shortcut for each kind of capture.
+
+*GNOME (standard Ubuntu):* every kind of capture opens the desktop's own screenshot screen, where you choose an area, a window or the whole screen. SSCE2 can't move out of the way there, so minimise it first, or start from the application menu. GNOME also keeps a copy in your Screenshots folder.
+
+**Several captures in one image:** capture the first, then choose **File > Capture > Add Area to Image** or **Add Window to Image** for each of the others. Choose Above, Below, Left or Right, fine-tune with the arrow keys, then press Enter. Your annotations stay editable. These are also in the application menu, and can have their own keys on KDE.
 
 ### Supported Image Formats
 
@@ -715,7 +726,7 @@ See the project README at https://github.com/HamptonNorth/ssce2 for build instru
 ---
 
 **Version History:**
-- v2.0.0 (in development): Rebuilt as SSCE2, a Bun executable with a Chromium app window
+- SSCE2 v0.9.0 (in development): Rebuilt as a Bun executable with a Chromium app window. Its version numbers start again, so the versions below are of the earlier SSCE Desktop.
 - v1.4.0 (Feb 2026): Canvas resize handles, fill tool, about dialog, open with file arg, single-instance
 - v1.3.0 (Jan 2026): Bulk export & backup, print positioning, testing foundation, macOS build
 - v1.2.0 (Jan 2026): Library search with SQLite/FTS5, canvas background toggle, locale-aware dates

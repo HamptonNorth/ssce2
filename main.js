@@ -1,7 +1,10 @@
-// SSCE2 entry point. Usage: ssce2 [--no-window] [file]
+// SSCE2 entry point. Usage: ssce2 [--no-window] [file | --capture=area | --capture=window] [--add]
 //   --no-window   Print a link to open in a browser instead of opening the app window
+//   --capture     Select part of the screen, and open that. The .desktop file uses this.
+//   --add         Combine it with the image that is open, instead of replacing that
 import { existsSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { capture } from "./server/capture.js";
 import { createCommands } from "./server/commands.js";
 import { closeDialog, showError } from "./server/dialogs.js";
 import { startServer } from "./server/http.js";
@@ -22,10 +25,21 @@ async function report(message) {
 }
 
 const arg = process.argv.slice(2).find((a) => !a.startsWith("-"));
-const file = arg ? resolve(expandHome(arg)) : null;
+let file = arg ? resolve(expandHome(arg)) : null;
 if (file && !existsSync(file)) {
   await report(`File not found: ${file}`);
   process.exit(1);
+}
+
+const captureKind = process.argv.find((a) => a.startsWith("--capture="))?.split("=")[1];
+if (captureKind !== undefined) {
+  try {
+    file = await capture(captureKind);
+  } catch (err) {
+    await report(err.message);
+    process.exit(1);
+  }
+  if (!file) process.exit(0); // Cancelled
 }
 
 // Take the port first: it proves no other copy is running before we touch the library or cache
@@ -34,7 +48,7 @@ let server;
 try {
   server = startServer({ port: PORT, webDir, commands, onPage, onOpen });
 } catch (err) {
-  if (await handOver(PORT, file)) process.exit(0);
+  if (await handOver(PORT, file, process.argv.includes("--add"))) process.exit(0);
   await report(`SSCE2 could not start, because another program is using port ${PORT}. (${err.message})`);
   process.exit(1);
 }
@@ -54,9 +68,9 @@ function onPage() {
 }
 
 /** SSCE2 was launched again */
-function onOpen(path) {
+function onOpen(path, add) {
   if (server.hasPage()) {
-    server.send(path ? "open-file" : "focus", path);
+    server.send(!path ? "focus" : add ? "add-file" : "open-file", path);
     raiseWindow(browser).catch((err) => console.error("Could not raise the window:", err.message));
     return;
   }

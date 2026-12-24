@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import { existsSync, mkdirSync, readFileSync, utimesSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
+import pkg from "../../../package.json";
 import { autosaveCommands as autosave } from "../../../server/autosave.js";
 import { configCommands } from "../../../server/config.js";
 import { fileCommands as files } from "../../../server/files.js";
@@ -97,7 +98,7 @@ test("settings: bundled, then the user's own, with ~ expanded", async () => {
 
 test("system info has what the About dialog shows", async () => {
   const info = await system.get_system_info();
-  expect(info.appVersion).toMatch(/^2\./);
+  expect(info.appVersion).toBe(pkg.version);
   for (const key of ["platform", "arch", "osVersion", "kernelVersion", "configPath"]) expect(info[key]).toBeTruthy();
   expect(() => system.open_in_default_app({ path: "/no/such.html" })).toThrow("File does not exist");
 });

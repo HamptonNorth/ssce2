@@ -12,7 +12,6 @@ const ICON_SIZES = [32, 64, 128, 256];
  */
 export const linuxFiles = (bin, data) => ({
   [join(bin, "ssce2")]: "dist/ssce2",
-  [join(bin, "ssce2-capture")]: "desktop/ssce2-capture",
   [join(data, "applications/ssce2.desktop")]: "desktop/ssce2.desktop",
   [join(data, "mime/packages/ssce2.xml")]: "desktop/ssce2-mime.xml",
   ...Object.fromEntries(ICON_SIZES.map((n) => [join(data, `icons/hicolor/${n}x${n}/apps/ssce2.png`), `icons/${n}x${n}.png`])),

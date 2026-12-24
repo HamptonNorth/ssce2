@@ -72,6 +72,7 @@ Each tool displays a slide-down settings panel with tool-specific options:
 - **Single instance** - Opening a file reuses the running instance instead of launching a new one
 - **Open with file** - Supports file association (`ssce2 /path/to/file.png`)
 - **About dialog** - System info with copy to clipboard (via gear dropdown menu)
+- **Screen capture** - Capture an area or a window and open it (Linux)
 - **Loading spinner** - Visual feedback during file operations
 - **Native clipboard** - Copy/paste images to system clipboard
 - **Canvas background toggle** - Right-click background to switch light/dark for better contrast with dark images
@@ -100,7 +101,7 @@ bun run install:app
 
 This puts SSCE2 in the application menu and in "Open With" for images, and makes it the default for `.ssce` files. Your default image viewer stays the same. `bun run uninstall:app` removes it and keeps your settings and drawings.
 
-**Capture Area** selects part of the screen and opens it in SSCE2. Right-click SSCE2 in the menu to use it. To give it a key on KDE, open System Settings > Keyboard > Shortcuts, add the application SSCE2, and set a shortcut for "Capture Area".
+**Capture Area** and **Capture Window** open part of the screen in SSCE2. **Add Area to Image** and **Add Window to Image** combine another capture with the image that is open. They are all under File > Capture, and in the menu you get by right-clicking SSCE2 in the application menu. To give them keys on KDE, open System Settings > Keyboard > Shortcuts, add the application SSCE2, and set a shortcut for each. KDE needs Spectacle for this. Other desktops use their own screenshot screen.
 
 ## Configuration
 
@@ -166,7 +167,7 @@ ssce2/
 │   ├── config/        # defaults.json: default settings
 │   ├── js/            # app.js, canvas.js, layers.js, tools/, ui/, utils/
 │   └── css/
-├── desktop/           # Menu entry, file type and capture script
+├── desktop/           # Menu entry and file type
 ├── icons/             # Application icons
 ├── packaging/         # Sources for the RPM, Windows and macOS packages
 ├── scripts/           # Compiles, packages and installs. Also builds src/vendor (Tailwind CSS and libraries)
@@ -188,9 +189,9 @@ Use `bun run test` rather than `bun test`: it runs the project's pinned Bun inst
 
 ## Releasing
 
-`bun run package` makes the packages for the system it runs on, in `dist/`. Linux needs `dpkg-deb` and `rpmbuild`, and Windows needs [Inno Setup 6](https://jrsoftware.org/isinfo.php).
+`bun run package` makes the packages for the system it runs on, in `dist/`. Linux needs `dpkg-deb`, and `rpmbuild` for the `.rpm`. Windows needs [Inno Setup 6](https://jrsoftware.org/isinfo.php).
 
-GitHub Actions builds them all. Set the version in `package.json` and commit it, run `bun run test:desktop` on KDE, then push a tag such as `v2.0.0`. This tests and packages SSCE2 on each system, and makes a draft release for you to check and publish. To build packages without a release, run the Release workflow by hand.
+GitHub Actions builds them all. Set the version in `package.json` and commit it, run `bun run test:desktop` on KDE, then push a tag such as `v0.9.0`. This tests and packages SSCE2 on each system, and makes a draft release for you to check and publish. To build packages without a release, run the Release workflow by hand.
 
 ## Licence
 

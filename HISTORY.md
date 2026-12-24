@@ -1,6 +1,6 @@
 # SSCE2 Development History
 
-## v2.0.0 (in development, from December 2026)
+## v0.9.0 (in development, from December 2026)
 
 SSCE2 is forked from ssce-tauri at commit `d1519eb`, replacing Tauri with a Bun 1.5 executable and a Chromium app window.
 

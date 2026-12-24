@@ -131,6 +131,15 @@ export function initToolbarEvents(handlers) {
     fileMenu.classList.add("hidden");
     handlers.handleSearchLibrary();
   });
+  for (const kind of ["area", "window"]) {
+    for (const add of [false, true]) {
+      document.getElementById(`menu-${add ? "add" : "capture"}-${kind}`).addEventListener("click", () => {
+        fileMenu.classList.add("hidden");
+        handlers.handleCapture(kind, add);
+      });
+    }
+  }
+  if (!navigator.platform.includes("Linux")) document.getElementById("submenu-capture-container").classList.add("hidden"); // Not written yet
   document.getElementById("menu-paste").addEventListener("click", () => {
     fileMenu.classList.add("hidden");
     handlers.handlePasteFromClipboard();

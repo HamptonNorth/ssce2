@@ -36,14 +36,14 @@ export async function run(name, args = {}, fetchOptions = {}) {
 
 /**
  * Listen for SSCE2 being launched again, perhaps with a file to open
- * @param {Function} handler - Called with the file path
+ * @param {Function} handler - Called with the file path, and whether to add it to the open image
  */
 export function onOpenFile(handler) {
   const socket = new WebSocket(`ws://${location.host}/events`);
   socket.onmessage = ({ data }) => {
     const { event, payload } = JSON.parse(data);
     window.focus(); // The server raises the window where this isn't enough
-    if (event === "open-file") handler(payload);
+    if (event === "open-file" || event === "add-file") handler(payload, event === "add-file");
   };
   socket.onclose = () => setTimeout(() => onOpenFile(handler), 2000);
 }
@@ -78,8 +78,8 @@ export async function useDownloadsDir() {
 // Native dialogs. Each resolves to null if the user cancels.
 // ============================================================================
 
-async function showDialog(name, options) {
-  // The dialog is a separate window, so stop input to the page while it is open
+/** Run a command that shows another window, and stop input to the page until it finishes */
+async function runCovered(name, options) {
   const cover = document.createElement("dialog");
   cover.className = "dialog-cover";
   cover.addEventListener("cancel", (e) => e.preventDefault());
@@ -87,12 +87,18 @@ async function showDialog(name, options) {
   cover.showModal();
   try {
     return await run(name, options);
+  } finally {
+    cover.remove();
+  }
+}
+
+async function showDialog(name, options) {
+  try {
+    return await runCovered(name, options);
   } catch (error) {
     console.error(`${name} failed:`, error);
     showToast(`Could not show the file dialog: ${error.message}`, "error");
     return null;
-  } finally {
-    cover.remove();
   }
 }
 
@@ -136,6 +142,13 @@ export async function showSaveDialog({ title, defaultPath, defaultName, filters 
 export async function showFolderDialog({ title = "Select Folder", defaultPath } = {}) {
   return showDialog("dialog_folder", { title, defaultPath: defaultPath || (await getHomeDir()) });
 }
+
+/**
+ * Let the user capture part of the screen
+ * @param {string} kind - "area" or "window"
+ * @returns {Promise<string|null>} Path of the image, or null if cancelled
+ */
+export const captureScreen = (kind) => runCovered("capture_screen", { kind });
 
 // ============================================================================
 // Files

@@ -44,6 +44,7 @@ server/              Backend
   commands.js        Collects every command the frontend can call
   window.js          Finds the browser; opens, closes and raises the window
   instance.js        Hands a second launch over to the running copy
+  capture.js         Screen capture
   dialogs.js         kdialog and zenity; PowerShell on Windows, osascript on macOS
   files.js config.js autosave.js library.js bulk-export.js system.js
   paths.js           Where settings and cache live
@@ -56,7 +57,7 @@ src/                 Frontend, served as is
   js/tools/ ui/ utils/
   config/defaults.json   Default settings
   vendor/            Generated: Tailwind CSS, Lit, Marked. Do not edit.
-desktop/             .desktop file, .ssce file type and capture script (scripts/linux-files.js says where they go)
+desktop/             .desktop file and .ssce file type (scripts/linux-files.js says where they go)
 packaging/           Sources for the RPM, Windows and macOS packages, used by scripts/package.js
 icons/               App icons
 tests/unit, tests/e2e, tests/desktop
@@ -78,7 +79,7 @@ tests/unit, tests/e2e, tests/desktop
 - **Windows focus**: only the program the user just started may raise a window, so a second launch passes that right on (`instance.js`).
 - **Snap browsers** can't use hidden folders, so their profile is in `~/snap/<name>/common/ssce2`. Written from the documentation, not tested. Flatpak browsers are not supported.
 - **Releases**: pushing a `v*` tag runs `release.yml`, which makes a draft release. Packages are not signed: that needs a paid Apple developer account and a Windows certificate.
-- **Screen capture**: `ssce2-capture` runs Spectacle and opens the result. The `.desktop` file offers it as an action, so KDE can assign it a shortcut.
+- **Screen capture** (`capture.js`, Linux only): the desktop shows its own selector, because on Wayland an app can't. Spectacle on KDE, where `--windowundercursor` waits for a click on a window. Elsewhere the desktop portal, asked through `gjs`, which GNOME always has. File > Capture and `ssce2 --capture=area|window` both use it. A capture replaces the open image, or with `--add` goes to the Combine tool. The `.desktop` file offers the latter as actions, so KDE can assign shortcuts. Never run on a real GNOME desktop yet, only against a stand-in for its portal.
 - **Clipboard**: browser APIs. Ctrl+V reads the paste event, which needs no permission prompt; the menu item uses `navigator.clipboard.read()`, which prompts once.
 - **Build**: `bun compile --trim`, with `--no-aot` as the fallback. `bun compile` is experimental and only builds for the platform it runs on.
 - **User data**: settings and library in `~/.config/ssce2/`, separate from ssce-tauri. The `.ssce` format is unchanged.
@@ -91,6 +92,7 @@ tests/unit, tests/e2e, tests/desktop
 - `delete_autosave` runs while the window closes, so its `fetch` needs `keepalive: true`.
 - Brave Origin shows a welcome screen once per new profile; the app window opens after it.
 - An app window receives Ctrl+N; an ordinary tab does not. Playwright's simulated keys do not show this difference. The prototype's `test/keys.js` sends real key presses.
+- `Bun.spawn` finds programs with the `PATH` SSCE2 started with. To let tests use stand-ins, pass the full path from `Bun.which(name, { PATH: process.env.PATH })`.
 - Bun's `subprocess.killed` is true for any process that has exited, not only a killed one.
 - Playwright runs under Bun here and under Node in CI. So no `import.meta` in `tests/e2e`, and no `"type": "module"` in `package.json`.
 - Not checked: printing to paper.

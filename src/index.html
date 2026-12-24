@@ -105,6 +105,45 @@
                         </div>
                     </div>
                     <div class="border-t border-gray-600 my-1"></div>
+                    <!-- Capture submenu -->
+                    <div id="submenu-capture-container" class="relative submenu-container">
+                        <button class="w-full px-4 py-2 text-left hover:bg-gray-600 flex items-center gap-2 submenu-trigger">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V6a2 2 0 012-2h2M4 16v2a2 2 0 002 2h2M16 4h2a2 2 0 012 2v2M16 20h2a2 2 0 002-2v-2" />
+                            </svg>
+                            <span>Capture</span>
+                            <svg class="w-4 h-4 ml-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+                            </svg>
+                        </button>
+                        <div id="submenu-capture" class="hidden absolute left-full top-0 ml-1 bg-gray-700 rounded-lg shadow-lg py-1 min-w-[240px] submenu-panel">
+                            <button id="menu-capture-area" class="w-full px-4 py-2 text-left hover:bg-gray-600 flex items-center gap-2">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V6a2 2 0 012-2h2M4 16v2a2 2 0 002 2h2M16 4h2a2 2 0 012 2v2M16 20h2a2 2 0 002-2v-2" />
+                                </svg>
+                                <span>Capture Area</span>
+                            </button>
+                            <button id="menu-capture-window" class="w-full px-4 py-2 text-left hover:bg-gray-600 flex items-center gap-2">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 5h16v14H4zM4 9h16" />
+                                </svg>
+                                <span>Capture Window</span>
+                            </button>
+                            <div class="border-t border-gray-600 my-1"></div>
+                            <button id="menu-add-area" class="w-full px-4 py-2 text-left hover:bg-gray-600 flex items-center gap-2">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 5v14M5 12h14" />
+                                </svg>
+                                <span>Add Area to Image</span>
+                            </button>
+                            <button id="menu-add-window" class="w-full px-4 py-2 text-left hover:bg-gray-600 flex items-center gap-2">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 5v14M5 12h14" />
+                                </svg>
+                                <span>Add Window to Image</span>
+                            </button>
+                        </div>
+                    </div>
                     <button id="menu-paste" class="w-full px-4 py-2 text-left hover:bg-gray-600 flex items-center gap-2">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />

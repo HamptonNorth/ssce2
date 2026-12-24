@@ -186,6 +186,7 @@ async function init() {
     handleSaveAs: () => handleSaveAsWithSsceSupport(updateStatusBar),
     handlePrint: () => handlePrint(showPrintDialog),
     handlePasteFromClipboard: () => handlePasteFromClipboard((file) => loadImageFile(file, updateStatusBar), showPastePositionDialog),
+    handleCapture,
     handleCopyToClipboard,
     handleFlatten: () => handleFlatten(updateStatusBar, updateUndoRedoButtons),
     handleFlattenSelected: () => handleFlattenSelected(updateStatusBar, updateUndoRedoButtons),
@@ -314,16 +315,42 @@ async function init() {
   }
 
   // Open files passed on when SSCE2 is launched again
-  bridge.onOpenFile(async (filePath) => {
-    if (state.hasUnsavedChanges) {
-      const { showConfirmModal } = await import("./ui/dialogs/alert-confirm.js");
-      const proceed = await showConfirmModal("Unsaved Changes", "You have unsaved changes. Opening a new file will discard them.\n\nContinue?", { confirmText: "Open File", cancelText: "Cancel", type: "warning" });
-      if (!proceed) return;
-    }
-    await loadFileFromPath(filePath, updateStatusBar);
-  });
+  bridge.onOpenFile((filePath, add) => (add ? addToImage(filePath) : openInPlace(filePath)));
 
   console.log("SSCE: Initialization complete");
+}
+
+/** Open a file in place of the current image, asking first if that would lose changes */
+async function openInPlace(filePath) {
+  if (state.hasUnsavedChanges) {
+    const { showConfirmModal } = await import("./ui/dialogs/alert-confirm.js");
+    const proceed = await showConfirmModal("Unsaved Changes", "You have unsaved changes. Opening a new file will discard them.\n\nContinue?", { confirmText: "Open File", cancelText: "Cancel", type: "warning" });
+    if (!proceed) return;
+  }
+  await loadFileFromPath(filePath, updateStatusBar);
+}
+
+/** Combine an image file with the open image, asking where to put it. If nothing is open, just open it. */
+async function addToImage(filePath) {
+  if (!modules.layerManager.hasLayers()) return loadFileFromPath(filePath, updateStatusBar);
+  if (modules.combineTool.isAdjusting) modules.combineTool.confirmAdjustment(); // Keep the one before
+  const blob = await (await fetch(await bridge.loadImage(filePath))).blob();
+  modules.combineTool.loadSecondImage(new File([blob], bridge.getFilename(filePath), { type: blob.type })); // First, so that the tool doesn't ask for an image
+  setActiveTool("combine");
+}
+
+/**
+ * Let the user capture part of the screen
+ * @param {string} kind - "area" or "window"
+ * @param {boolean} add - Add it to the open image, instead of opening it as a new one
+ */
+async function handleCapture(kind, add) {
+  try {
+    const path = await bridge.captureScreen(kind);
+    if (path) await (add ? addToImage(path) : openInPlace(path));
+  } catch (err) {
+    showToast(err.message, "error");
+  }
 }
 
 /**

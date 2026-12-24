@@ -26,6 +26,8 @@ if (process.argv.includes("--uninstall")) {
   placeLinuxFiles(BIN, DATA, windowId(browser));
 }
 
+rmSync(join(BIN, "ssce2-capture"), { force: true }); // Part of earlier versions
+
 // Tell the desktop. Each tool may be missing, depending on the desktop.
 const refresh = [["update-mime-database", join(DATA, "mime")], ["update-desktop-database", join(DATA, "applications")], ["kbuildsycoca6"]];
 for (const [tool, ...args] of refresh) {

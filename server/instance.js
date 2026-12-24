@@ -18,10 +18,11 @@ export const retire = (port) => rmSync(secretFile(port), { force: true });
 /**
  * Pass a file to the running copy and bring its window to the front
  * @param {string|null} path - null only brings the window to the front
+ * @param {boolean} add - Add the file to the open image, instead of replacing that
  * @param {number} wait - How long to keep trying, because the other copy may still be starting
  * @returns {Promise<boolean>} False if no copy answered
  */
-export async function handOver(port, path, wait = 3000) {
+export async function handOver(port, path, add = false, wait = 3000) {
   if (process.platform === "win32") {
     // Only the program the user just started may bring a window to the front. Pass that on.
     try {
@@ -37,7 +38,7 @@ export async function handOver(port, path, wait = 3000) {
       const response = await fetch(`http://127.0.0.1:${port}/instance/open`, {
         method: "POST",
         headers: { authorization: `Bearer ${readFileSync(secretFile(port), "utf8")}` },
-        body: JSON.stringify({ path }),
+        body: JSON.stringify({ path, add }),
         signal: AbortSignal.timeout(2000),
       });
       if (response.ok) return true;

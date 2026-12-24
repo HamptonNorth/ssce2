@@ -16,7 +16,7 @@ const deny = (reason) => new Response(reason, { status: 403 });
  * @param {string} options.webDir - Folder holding the frontend
  * @param {Object} options.commands - Functions by command name
  * @param {Function} [options.onPage] - Called when the page connects
- * @param {Function} [options.onOpen] - Called with a path or null when SSCE2 is launched again
+ * @param {Function} [options.onOpen] - Called when SSCE2 is launched again, with a path or null, and whether to add it to the open image
  */
 export function startServer({ port, webDir, commands, onPage, onOpen }) {
   const session = secret();
@@ -50,7 +50,8 @@ export function startServer({ port, webDir, commands, onPage, onOpen }) {
 
     if (pathname === "/instance/open") {
       if (req.method !== "POST" || from || req.headers.get("authorization") !== `Bearer ${instanceSecret}`) return deny("Wrong secret");
-      onOpen?.((await req.json()).path);
+      const { path, add } = await req.json();
+      onOpen?.(path, add);
       return new Response("OK");
     }
 

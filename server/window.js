@@ -115,6 +115,8 @@ export function closeWindow(browser) {
   } catch {} // Already closed
 }
 
+export const isKde = () => /KDE/.test(process.env.XDG_CURRENT_DESKTOP);
+
 /**
  * Bring the window to the front. Wayland does not let a window do this itself, but KWin's
  * scripts can. On Windows and other Linux desktops the page's window.focus() has to do.
@@ -125,20 +127,31 @@ export async function raiseWindow(browser) {
     await Bun.spawn(["osascript", "-l", "JavaScript", "-e", script], { stdout: "ignore", stderr: "ignore" }).exited;
     return;
   }
-  if (!/KDE/.test(process.env.XDG_CURRENT_DESKTOP) || !Bun.which("busctl")) return;
+  await changeWindow("w.minimized = false; workspace.activeWindow = w;");
+}
+
+/** Minimise the window. Only possible on KDE. */
+export async function hideWindow() {
+  if (await changeWindow("w.minimized = true;")) await Bun.sleep(400); // While it shrinks
+}
+
+/** Run code in KWin on SSCE2's window, w. Returns false on other desktops. */
+async function changeWindow(code) {
+  if (!isKde() || !Bun.which("busctl")) return false;
   const call = async (path, name, method, ...args) => {
     const command = ["busctl", "--user", "--timeout=2", "call", "org.kde.KWin", path, `org.kde.kwin.${name}`, method, ...args];
     return (await new Response(Bun.spawn(command, { stdout: "pipe", stderr: "ignore" }).stdout).text()).trim();
   };
-  const name = `ssce2-raise-${process.pid}`;
+  const name = `ssce2-window-${process.pid}`;
   const file = join(runtimeDir(), `${name}.js`);
   writeFileSync(
     file,
     `for (const w of workspace.windowList())
-      if ([w.desktopFileName, w.resourceClass, w.resourceName].join().includes("${ID}")) workspace.activeWindow = w;`,
+      if ([w.desktopFileName, w.resourceClass, w.resourceName].join().includes("${ID}")) { ${code} }`,
   );
   const id = (await call("/Scripting", "Scripting", "loadScript", "ss", file, name)).match(/^i (\d+)$/)?.[1];
   if (id) await call(`/Scripting/Script${id}`, "Script", "run");
   await call("/Scripting", "Scripting", "unloadScript", "s", name);
   rmSync(file, { force: true });
+  return true;
 }

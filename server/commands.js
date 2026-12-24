@@ -2,6 +2,7 @@
 import { join } from "node:path";
 import { autosaveCommands } from "./autosave.js";
 import { bulkExportCommands } from "./bulk-export.js";
+import { captureCommands } from "./capture.js";
 import { configCommands } from "./config.js";
 import { dialogCommands } from "./dialogs.js";
 import { fileCommands } from "./files.js";
@@ -23,6 +24,7 @@ export function createCommands(webDir, fileArg = null) {
     ...library.commands,
     ...bulkExportCommands(cacheDir()),
     ...systemCommands,
+    ...captureCommands,
 
     /** The file to open. Handed out once, so that reloading the page doesn't open it again. */
     get_cli_file_arg() {

@@ -11,8 +11,20 @@ Categories=Graphics;2DGraphics;RasterGraphics;
 Keywords=screenshot;capture;annotate;arrow;
 MimeType=application/x-ssce;image/png;image/jpeg;image/gif;image/webp;image/bmp;
 StartupWMClass=@WINDOW@
-Actions=capture;
+Actions=capture;capture-window;add-area;add-window;
 
 [Desktop Action capture]
 Name=Capture Area
-Exec="@BIN@/ssce2-capture"
+Exec="@BIN@/ssce2" --capture=area
+
+[Desktop Action capture-window]
+Name=Capture Window
+Exec="@BIN@/ssce2" --capture=window
+
+[Desktop Action add-area]
+Name=Add Area to Image
+Exec="@BIN@/ssce2" --capture=area --add
+
+[Desktop Action add-window]
+Name=Add Window to Image
+Exec="@BIN@/ssce2" --capture=window --add

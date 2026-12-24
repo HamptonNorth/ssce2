@@ -452,3 +452,11 @@ body {
 .dialog-cover::backdrop {
   opacity: 0;
 }
+
+/* On short windows, tighten the File menu so that its last items stay in reach */
+@media (max-height: 800px) {
+  #file-menu > button,
+  #file-menu > .submenu-container > button {
+    padding-block: 0.25rem;
+  }
+}

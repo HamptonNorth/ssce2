@@ -11,7 +11,7 @@ import { sandbox, WEB_DIR } from "./helpers.js";
 sandbox();
 const commands = { echo: (args) => args, fail: () => { throw new Error("Went wrong"); }, nothing: () => {} };
 const opened = [];
-const server = startServer({ port: 0, webDir: WEB_DIR, commands, onOpen: (path) => opened.push(path) });
+const server = startServer({ port: 0, webDir: WEB_DIR, commands, onOpen: (path, add) => opened.push([path, add]) });
 afterAll(() => server.stop());
 const { origin } = server;
 const launchUrl = server.newLaunchUrl();
@@ -98,11 +98,12 @@ test("events reach the open page, and only the app can listen", async () => {
 test("a second launch hands over its file, and needs the secret", async () => {
   const port = Number(new URL(origin).port);
   announce(port, "wrong");
-  expect(await handOver(port, "/a é.png", 150)).toBe(false);
+  expect(await handOver(port, "/a é.png", false, 150)).toBe(false);
   announce(port, server.instanceSecret);
   expect(await handOver(port, "/a é.png")).toBe(true);
+  expect(await handOver(port, "/b.png", true)).toBe(true);
   expect(await handOver(port, null)).toBe(true);
-  expect(opened).toEqual(["/a é.png", null]);
+  expect(opened).toEqual([["/a é.png", false], ["/b.png", true], [null, false]]);
   if (process.platform !== "win32") expect(statSync(join(runtimeDir(), `ssce2-${port}.secret`)).mode & 0o777).toBe(0o600);
 
   // A web page has an origin, so it is refused even with the secret

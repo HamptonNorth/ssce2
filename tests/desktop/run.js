@@ -9,7 +9,7 @@ import { findBrowser, windowId } from "../../server/window.js";
 import { connectInput } from "./input.js";
 
 const ROOT = join(import.meta.dir, "../..");
-const PARTS = ["window", "maximised", "dialogs", "capture"]; // Independent, so they run at the same time
+const PARTS = ["window", "maximised", "dialogs", "captureArea", "captureWindow"]; // Independent, so they run at the same time
 
 async function until(what, fn, ms = 10000) {
   for (const end = Date.now() + ms; Date.now() < end; await Bun.sleep(100)) {
@@ -92,7 +92,7 @@ async function kwin(code) {
   call("/Scripting", "Scripting", "unloadScript", "s", name);
   return JSON.parse(line[1]);
 }
-const windows = () => kwin(`answer(workspace.windowList().map((w) => ({ id: w.desktopFileName, active: w === workspace.activeWindow, width: w.width, height: w.height })));`);
+const windows = () => kwin(`answer(workspace.windowList().map((w) => ({ id: w.desktopFileName, active: w === workspace.activeWindow, minimized: w.minimized, width: w.width, height: w.height })));`);
 const active = async () => (await windows()).find((w) => w.active)?.id;
 
 /** Wait for the app's page, getting past the browser's own welcome screen */
@@ -219,13 +219,13 @@ const parts = {
     check("and closes an open file dialog", true);
   },
 
-  async capture() {
+  async captureArea() {
     const { press, drag } = await connectInput(join(XDG_RUNTIME_DIR, "wayland-test"));
     const captures = join(HOME, ".cache/ssce2/captures");
     const app = launch();
     const { page } = await openPage();
 
-    const capture = () => Bun.spawn([`${APP}-capture`], { env, stdout: "ignore", stderr: Bun.file(join(HOME, "capture.err")) });
+    const capture = () => Bun.spawn([APP, "--capture=area"], { env, stdout: "ignore", stderr: Bun.file(join(HOME, "capture.err")) });
     const selecting = () => until("the capture screen", async () => /spectacle/.test(await active()), 15000);
     let script = capture();
     await selecting();
@@ -247,6 +247,49 @@ const parts = {
     check("and opens in SSCE2 at the size selected", Math.abs(size[0] - 300) < 5 && Math.abs(size[1] - 200) < 5, size.join("x"));
     await until("the window to come to the front", async () => (await active()) === windowId(findBrowser()));
     check("which comes to the front", true);
+    app.kill();
+    await app.exited;
+  },
+
+  async captureWindow() {
+    const { press, drag } = await connectInput(join(XDG_RUNTIME_DIR, "wayland-test"));
+    const app = launch();
+    const { page } = await openPage();
+    const id = windowId(findBrowser());
+    const target = Bun.spawn(["kdialog", "--msgbox", "A window to capture"], { stdout: "ignore", stderr: "ignore" });
+    const find = async (name) => (await windows()).find((w) => w.id === name);
+    const { width, height } = await until("the window to capture", () => find("org.kde.kdialog"));
+    const choose = async () => {
+      await page.evaluate(() => document.getElementById("menu-capture-window").click());
+      await until("SSCE2 to get out of the way", async () => (await find(id)).minimized);
+      await Bun.sleep(2000); // KWin shows nothing to wait for
+    };
+    const restored = () => until("SSCE2 to come back", async () => { const w = await find(id); return !w.minimized && w.active; });
+
+    await choose();
+    await press("esc");
+    await restored();
+    check("Escape cancels, and SSCE2 comes back", await page.evaluate(() => document.getElementById("main-canvas") && !document.querySelector(".dialog-cover")));
+
+    await choose();
+    await drag([800, 500], [800, 500]); // A click, in the middle of the screen
+    await restored();
+    const size = await until("the capture to open", () => page.evaluate(() => {
+      const c = document.getElementById("main-canvas");
+      return /^capture_/.test(document.getElementById("filename").textContent) && [c.width, c.height];
+    }));
+    check("captures the window that is clicked", size[0] >= width && size[0] < width + 200 && size[1] >= height && size[1] < height + 200, `${size.join("x")}, window ${width}x${height}`);
+
+    // From a shortcut, SSCE2 stays where it is, so put the other window in front
+    await kwin(`workspace.activeWindow = workspace.windowList().find((w) => w.desktopFileName === "org.kde.kdialog"); answer(1);`);
+    const added = Bun.spawn([APP, "--capture=window", "--add"], { env, stdout: "ignore", stderr: "ignore" });
+    await Bun.sleep(2000);
+    await drag([800, 500], [800, 500]);
+    await until("the second capture", () => added.exited.then((code) => code === 0));
+    await until("the question where to put it", () => page.evaluate(() => document.getElementById("dialog-combine").open));
+    await page.click('#dialog-combine [data-position="below"]');
+    check("a second capture can be combined with the first", await until("one image with both", () => page.evaluate((h) => document.getElementById("main-canvas").height === 2 * h, size[1])));
+    target.kill();
     app.kill();
     await app.exited;
   },

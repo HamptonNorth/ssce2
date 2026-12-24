@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, readFileSync, utimesSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, readdirSync, readFileSync, utimesSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "./fixtures.js";
 
@@ -19,7 +19,7 @@ test("starts empty, styled, with no errors or internet access", async ({ page, l
   await expect(page.locator("#main-canvas")).toBeVisible();
   await expect(page.locator("body")).toHaveCSS("background-color", "oklch(0.21 0.034 264.665)");
   await expect(page.locator("#dialog-print")).toBeHidden();
-  await expect(page.locator("#app-version")).toHaveText(/^(v2\.|Built: )/);
+  await expect(page.locator("#app-version")).toHaveText(/^(v\d+\.|Built: )/);
 });
 
 test("open, draw, save, then find it in Recent Files and Search", async ({ page, launch, home, choose }) => {
@@ -113,6 +113,7 @@ test("settings: edit, save and reset", async ({ page, launch, home }) => {
     await page.click("#btn-settings");
     await page.click("#menu-edit-settings");
     await expect(page.locator("#settings-path")).toContainText(file);
+    await expect(page.locator("#settings-json-editor")).toBeVisible(); // Once the settings have loaded
   };
   await open();
   const settings = JSON.parse(await page.inputValue("#settings-json-editor"));
@@ -156,7 +157,7 @@ test("snapshots, About and Help", async ({ page, launch, home }) => {
 
   await page.click("#btn-settings");
   await page.click("#menu-about");
-  await expect(page.locator("#about-content")).toContainText(/SSCE2 v2\.[\s\S]+Chromium \d+/);
+  await expect(page.locator("#about-content")).toContainText(/SSCE2 v\d+\.[\s\S]+Chromium \d+/);
   await page.locator("#dialog-about [data-action=close]").click();
 
   page.on("dialog", (d) => d.accept());
@@ -222,6 +223,67 @@ test("Paste in the menu suggests Ctrl+V when the browser blocks it", async ({ pa
   await page.click("#file-menu-btn");
   await page.click("#menu-paste");
   await expect(page.locator("#toast-container")).toContainText("Press Ctrl+V instead");
+});
+
+test("a screen capture opens as a new image, asking first if changes would be lost", async ({ page, launch, home }) => {
+  await launch(join(home, "pic.png"));
+  copyFileSync(join(home, "pic.png"), join(home, "capture.png"));
+  let answer = { value: join(home, "capture.png") };
+  await page.route("**/command/capture_screen", (route) => route.fulfill({ json: answer }));
+  const capture = async (kind) => {
+    await page.click("#file-menu-btn");
+    await page.hover("#submenu-capture-container");
+    await page.click(`#menu-capture-${kind}`);
+  };
+  const name = page.locator("#filename");
+
+  await capture("area"); // Nothing to lose, so no question
+  await expect(name).toHaveText("capture.png");
+  expect(await layers(page)).toBe(1);
+
+  await page.evaluate(() => import("/js/state.js").then((m) => (m.state.hasUnsavedChanges = true)));
+  answer = { value: join(home, "pic.png") };
+  await capture("window");
+  await page.click("#confirm-cancel");
+  await expect(name).toContainText("capture.png");
+  await capture("window");
+  await page.click("#confirm-ok");
+  await expect(name).toHaveText("pic.png");
+
+  answer = { value: null }; // Cancelled
+  await capture("area");
+  await expect(page.locator(".dialog-cover")).toHaveCount(0);
+  await expect(name).toHaveText("pic.png");
+  answer = { error: "Install Spectacle" };
+  await capture("area");
+  await expect(page.locator("#toast-container")).toContainText("Install Spectacle");
+});
+
+test("more captures can be added to the image", async ({ page, launch, home }) => {
+  const size = () => page.evaluate(() => [document.getElementById("main-canvas").width, document.getElementById("main-canvas").height]);
+  await launch();
+  await page.route("**/command/capture_screen", (route) => route.fulfill({ json: { value: join(home, "pic.png") } }));
+  const add = async (kind) => {
+    await page.click("#file-menu-btn");
+    await page.hover("#submenu-capture-container");
+    await page.click(`#menu-add-${kind}`);
+  };
+  await add("area"); // Nothing is open yet, so it opens
+  await expect.poll(size).toEqual([128, 128]);
+  await drawLine(page);
+
+  await add("area");
+  await page.click('#dialog-combine [data-position="right"]');
+  await expect.poll(size).toEqual([256, 128]);
+  // A third, without pressing Enter to confirm the second
+  await add("window");
+  await page.click('#dialog-combine [data-position="below"]');
+  await page.keyboard.press("Enter");
+  await expect.poll(size).toEqual([256, 256]);
+  expect(await layers(page)).toBe(4); // The line can still be edited
+
+  await page.keyboard.press("Control+z");
+  await expect.poll(size).toEqual([256, 128]);
 });
 
 test("a reopened file can be undone layer by layer, whatever its snapshots", async ({ page, launch, home, choose }) => {

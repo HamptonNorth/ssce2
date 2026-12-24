@@ -1,5 +1,5 @@
 // Makes the packages for the system it runs on, from the program that "bun run build" compiled:
-//   Linux    dist/*.deb and dist/*.rpm (needs dpkg-deb and rpmbuild)
+//   Linux    dist/*.deb and dist/*.rpm (needs dpkg-deb and rpmbuild. Without rpmbuild, only the .deb.)
 //   Windows  dist/*-setup.exe          (needs Inno Setup)
 //   macOS    dist/*.dmg
 // The packages are not signed, so Windows and macOS warn the user the first time.
@@ -26,6 +26,14 @@ const listFiles = (folder) =>
     .map((entry) => join(entry.parentPath, entry.name).slice(folder.length))
     .sort();
 
+/** Uses the spec that packageLinux wrote */
+async function packageRpm() {
+  const rpmArch = { x64: "x86_64", arm64: "aarch64" }[process.arch];
+  await $`rpmbuild -bb --quiet --target ${rpmArch} --define ${`_topdir ${WORK}/rpm`} --define ${"_buildhost localhost"} ${join(WORK, "ssce2.spec")}`;
+  const [rpm] = [...new Bun.Glob("RPMS/**/*.rpm").scanSync(join(WORK, "rpm"))];
+  copyFileSync(join(WORK, "rpm", rpm), join(DIST, name("linux", ".rpm")));
+}
+
 async function packageLinux() {
   const files = join(WORK, "files");
   // The menu entry names Chrome's window. The app corrects it for users with another browser.
@@ -41,10 +49,9 @@ async function packageLinux() {
 
   const spec = await Bun.file(join(ROOT, "packaging/ssce2.spec")).text();
   writeFileSync(join(WORK, "ssce2.spec"), spec.replace("@VERSION@", linuxVersion).replace("@FILES@", files).replace("@LIST@", list.join("\n")));
-  const rpmArch = { x64: "x86_64", arm64: "aarch64" }[process.arch];
-  await $`rpmbuild -bb --quiet --target ${rpmArch} --define ${`_topdir ${WORK}/rpm`} --define ${"_buildhost localhost"} ${join(WORK, "ssce2.spec")}`;
-  const [rpm] = [...new Bun.Glob("RPMS/**/*.rpm").scanSync(join(WORK, "rpm"))];
-  copyFileSync(join(WORK, "rpm", rpm), join(DIST, name("linux", ".rpm")));
+  if (Bun.which("rpmbuild")) await packageRpm();
+  else if (process.env.CI) throw new Error("rpmbuild is missing");
+  else console.warn("Skipped the .rpm, because rpmbuild is not installed.");
 
   const size = Math.ceil(list.reduce((total, file) => total + statSync(join(files, file)).size, 0) / 1024);
   mkdirSync(join(files, "DEBIAN"));
@@ -60,7 +67,7 @@ Priority: optional
 Homepage: ${HOMEPAGE}
 Depends: libc6, kdialog | zenity
 Recommends: brave-origin | brave-browser | google-chrome-stable | chromium | microsoft-edge-stable
-Suggests: kde-spectacle | gnome-screenshot
+Suggests: kde-spectacle | gjs
 Description: Annotate screenshots and images
  Adds arrows, text, highlights and more to screenshots.
  .
