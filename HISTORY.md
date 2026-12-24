@@ -1,6 +1,18 @@
 # SSCE2 Development History
 
-## v0.9.0 (in development, from December 2026)
+## v0.9.1 (in development, December 2026)
+
+- Redact: hides part of an image for good, with large pixels or a solid block
+- Symbols: 40 instead of 15, in 16, 24, 36 or 48 px, with an editor for the list
+- Steps: up to 20 instead of 9, in the same sizes. Symbols and steps in older drawings keep their size.
+- Fill: one click fills everything transparent, behind all images, and new space as the canvas grows
+- Eyedropper: picks a colour from anywhere on the screen
+- Pasted and added images are placed below the others without a question, and can be dragged anywhere. The canvas grows and shrinks to fit.
+- SSCE2 minimises while you capture more for the open image, and one key can open a menu of all captures (KDE)
+- Settings: a user's saved settings now go over the bundled ones, so new settings reach them too
+- Delete removes the selected items, and the selection outline is no longer part of copies and exports
+
+## v0.9.0 (December 2026, not released)
 
 SSCE2 is forked from ssce-tauri at commit `d1519eb`, replacing Tauri with a Bun 1.5 executable and a Chromium app window.
 

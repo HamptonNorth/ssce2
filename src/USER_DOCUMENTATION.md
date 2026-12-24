@@ -1,6 +1,6 @@
 # SSCE2 - User Guide
 
-**Version:** 0.9.0 (in development)  
+**Version:** 0.9.1 (in development)  
 **Last Updated:** December 2026
 
 A simple, powerful screen capture editor for annotating screenshots and images. Add arrows, text, highlights, and more with an intuitive interface.
@@ -783,7 +783,8 @@ See the project README at https://github.com/HamptonNorth/ssce2 for build instru
 ---
 
 **Version History:**
-- SSCE2 v0.9.0 (in development): Rebuilt as a Bun executable with a Chromium app window. Its version numbers start again, so the versions below are of the earlier SSCE Desktop.
+- SSCE2 v0.9.1 (in development): Redact tool, 40 symbols and a way to change them, steps up to 20, larger symbols and steps, Fill covers everything transparent, colour picking from the whole screen, added images are placed automatically
+- SSCE2 v0.9.0: Rebuilt as a Bun executable with a Chromium app window. Its version numbers start again, so the versions below are of the earlier SSCE Desktop.
 - v1.4.0 (Feb 2026): Canvas resize handles, fill tool, about dialog, open with file arg, single-instance
 - v1.3.0 (Jan 2026): Bulk export & backup, print positioning, testing foundation, macOS build
 - v1.2.0 (Jan 2026): Library search with SQLite/FTS5, canvas background toggle, locale-aware dates
