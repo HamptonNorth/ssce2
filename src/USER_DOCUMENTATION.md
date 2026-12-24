@@ -275,7 +275,14 @@ Add emoji symbols for visual indicators.
 
 **How to Use:**
 1. Select a symbol from the property card grid
-2. Click on the canvas to place it
+2. Choose a size: 16, 24, 36 or 48 pixels
+3. Click on the canvas to place it
+
+**Changing the list:** click **Edit Symbols**. Click a symbol to remove it, or type or paste new ones and click **Add**. **Standard Symbols** brings back the original 40.
+
+Any emoji works. Your system has a list of them: press Meta+. (full stop) on KDE, Windows+. on Windows, or Ctrl+Cmd+Space on macOS. You can also copy them from a site such as [Emojipedia](https://emojipedia.org).
+
+Each system draws emoji in its own style, so a symbol can look different if you open the `.ssce` file on another computer. Windows shows country flags as letters. Exported images look the same everywhere.
 
 ### Highlight Tool (H)
 

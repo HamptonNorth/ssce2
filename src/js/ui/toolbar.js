@@ -361,8 +361,8 @@ export function setActiveTool(toolName) {
   // Show/hide line options (visible for shape tool only - arrow/line have property cards)
   document.getElementById("line-options").classList.toggle("hidden", toolName !== "shape");
 
-  // Show/hide text options (visible for text, steps, symbols, and shape tools - they share size settings)
-  document.getElementById("text-options").classList.toggle("hidden", toolName !== "text" && toolName !== "steps" && toolName !== "symbols" && toolName !== "shape");
+  // Show/hide text options (visible for text, steps, and shape tools - they share size settings)
+  document.getElementById("text-options").classList.toggle("hidden", toolName !== "text" && toolName !== "steps" && toolName !== "shape");
 
   // Show/hide shape options (visible only for shape tool)
   const shapeOptions = document.getElementById("shape-options");

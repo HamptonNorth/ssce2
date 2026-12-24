@@ -529,21 +529,8 @@ export class SelectTool {
 
       return x >= layer.data.x - hitMargin && x <= layer.data.x + width + hitMargin && y >= layer.data.y + glyphTop - hitMargin && y <= layer.data.y + glyphTop + height + hitMargin;
     } else if (layer.type === "symbol") {
-      // Symbols use canvas scaling, measure at base size then scale
-      const ctx = this.canvasManager.ctx;
-      const sizeConfig = getTextSize(layer.data.size);
-      const baseSize = 20;
-      const scale = sizeConfig.fontSize / baseSize;
-      ctx.font = `${sizeConfig.fontWeight} ${baseSize}px system-ui, -apple-system, sans-serif`;
-      ctx.textBaseline = "alphabetic";
-      const metrics = ctx.measureText(layer.data.symbol);
-
-      // When rendered with textBaseline='top', actual glyph starts below y (scaled)
-      const glyphTop = (metrics.fontBoundingBoxAscent - metrics.actualBoundingBoxAscent) * scale;
-      const width = metrics.width * scale;
-      const height = (metrics.actualBoundingBoxAscent + metrics.actualBoundingBoxDescent) * scale;
-
-      return x >= layer.data.x - hitMargin && x <= layer.data.x + width + hitMargin && y >= layer.data.y + glyphTop - hitMargin && y <= layer.data.y + glyphTop + height + hitMargin;
+      const { left, right, top, bottom } = getLayerBounds(layer, this.canvasManager.ctx);
+      return x >= left - hitMargin && x <= right + hitMargin && y >= top - hitMargin && y <= bottom + hitMargin;
     } else if (layer.type === "shape" || layer.type === "highlight") {
       // Bounding box for rectangle shape or highlight
       return x >= layer.data.x - hitMargin && x <= layer.data.x + layer.data.width + hitMargin && y >= layer.data.y - hitMargin && y <= layer.data.y + layer.data.height + hitMargin;
@@ -621,15 +608,6 @@ export class SelectTool {
    * @returns {number} Font size in pixels
    */
   getStepSize(size) {
-    return getTextSize(size).fontSize;
-  }
-
-  /**
-   * Get symbol size in pixels from size name
-   * @param {string} size - Size name (xs, sm, md, lg, xl)
-   * @returns {number} Font size in pixels
-   */
-  getSymbolSize(size) {
     return getTextSize(size).fontSize;
   }
 
@@ -719,24 +697,11 @@ export class SelectTool {
 
         ctx.strokeRect(layer.data.x - 5, layer.data.y + glyphTop - 5, width + 10, height + 10);
       } else if (layer.type === "symbol") {
-        // Draw bounding box around symbol using actual font metrics (scaled)
+        const { left, right, top, bottom } = getLayerBounds(layer, this.canvasManager.ctx);
         ctx.strokeStyle = "#3B82F6";
         ctx.lineWidth = 2;
         ctx.setLineDash([5, 5]);
-
-        const sizeConfig = getTextSize(layer.data.size);
-        const baseSize = 20;
-        const scale = sizeConfig.fontSize / baseSize;
-        ctx.font = `${sizeConfig.fontWeight} ${baseSize}px system-ui, -apple-system, sans-serif`;
-        ctx.textBaseline = "alphabetic";
-        const metrics = ctx.measureText(layer.data.symbol);
-
-        // When rendered with textBaseline='top', actual glyph starts below y (scaled)
-        const glyphTop = (metrics.fontBoundingBoxAscent - metrics.actualBoundingBoxAscent) * scale;
-        const width = metrics.width * scale;
-        const height = (metrics.actualBoundingBoxAscent + metrics.actualBoundingBoxDescent) * scale;
-
-        ctx.strokeRect(layer.data.x - 5, layer.data.y + glyphTop - 5, width + 10, height + 10);
+        ctx.strokeRect(left - 5, top - 5, right - left + 10, bottom - top + 10);
       } else if (layer.type === "shape" || layer.type === "highlight") {
         // Draw corner handles for single selection, bounding box for multi-select
         if (this.selectedLayerIndices.length === 1) {

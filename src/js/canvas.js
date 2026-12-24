@@ -5,7 +5,7 @@
  * The canvas displays all layers composited together.
  */
 
-import { getDashGapMultiplier, getTextSize, getTextLineHeight, getDefaultCanvasSize } from "./utils/config.js";
+import { getDashGapMultiplier, getSymbolPixels, getTextSize, getTextLineHeight, getDefaultCanvasSize } from "./utils/config.js";
 
 export class CanvasManager {
   /**
@@ -390,14 +390,11 @@ export class CanvasManager {
    */
   renderSymbolLayer(layer) {
     const { symbol, x, y, size } = layer.data;
-
-    // Get size config from centralized defaults
     const sizeConfig = getTextSize(size);
 
-    // Calculate scale factor relative to base size (md = 20px)
     // Emoji often ignore font-size, so we use canvas scaling instead
     const baseSize = 20;
-    const scale = sizeConfig.fontSize / baseSize;
+    const scale = getSymbolPixels(layer.data) / baseSize;
 
     this.ctx.save();
     // No fillStyle - symbols render with their native colours

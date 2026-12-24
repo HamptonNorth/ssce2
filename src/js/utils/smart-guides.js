@@ -4,7 +4,7 @@
  * Pure logic + rendering. No state management — caller passes everything needed.
  */
 
-import { getTextSize, getTextLineHeight } from "./config.js";
+import { getSymbolPixels, getTextSize, getTextLineHeight } from "./config.js";
 
 /**
  * Get bounding box for a layer in canvas coordinates
@@ -57,7 +57,7 @@ export function getLayerBounds(layer, ctx) {
   } else if (layer.type === "symbol") {
     const sizeConfig = getTextSize(layer.data.size);
     const baseSize = 20;
-    const scale = sizeConfig.fontSize / baseSize;
+    const scale = getSymbolPixels(layer.data) / baseSize;
     ctx.font = `${sizeConfig.fontWeight} ${baseSize}px system-ui, -apple-system, sans-serif`;
     ctx.textBaseline = "alphabetic";
     const metrics = ctx.measureText(layer.data.symbol);

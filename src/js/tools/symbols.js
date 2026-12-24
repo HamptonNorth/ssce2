@@ -4,7 +4,7 @@
  * Right-click opens picker dialog to choose symbol
  */
 
-import { state } from "../state.js";
+import { getSymbolSizes, getToolConfig } from "../utils/config.js";
 
 export class SymbolsTool {
   constructor(canvasManager, layerManager) {
@@ -27,10 +27,8 @@ export class SymbolsTool {
    */
   setSymbols(symbolsArray) {
     this.symbolsArray = symbolsArray;
-    // Set first symbol as default
-    if (symbolsArray && symbolsArray.length > 0) {
-      this.currentSymbol = symbolsArray[0];
-    }
+    // Start with the first symbol, and keep the chosen one while it is in the list
+    if (!symbolsArray.includes(this.currentSymbol)) this.currentSymbol = symbolsArray[0] ?? null;
   }
 
   /**
@@ -64,8 +62,7 @@ export class SymbolsTool {
     const x = pos.x;
     const y = pos.y;
 
-    // Get current state
-    const size = state.textSize; // Reuse text size setting (xs, sm, md, lg)
+    const size = getToolConfig("symbols", "size") || "md";
     const symbol = this.currentSymbol;
 
     if (!symbol) {
@@ -74,7 +71,7 @@ export class SymbolsTool {
     }
 
     // Add symbol layer (no colour - symbols use their native colours)
-    this.layerManager.addSymbolLayer(x, y, symbol, null, size);
+    this.layerManager.addSymbolLayer(x, y, symbol, null, size, getSymbolSizes()[size]);
 
     console.log("Symbol placed:", symbol, "at", x, y);
 
@@ -101,19 +98,5 @@ export class SymbolsTool {
     import("../ui/dialogs/index.js").then((dialogs) => {
       dialogs.showSymbolPickerDialog();
     });
-  }
-
-  /**
-   * Get current colour from state
-   */
-  getColour() {
-    return state.currentColour;
-  }
-
-  /**
-   * Get current size from state
-   */
-  getSize() {
-    return state.textSize;
   }
 }

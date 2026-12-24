@@ -212,9 +212,10 @@ export class LayerManager {
    * @param {number} y
    * @param {string} symbol - The symbol character
    * @param {string} colour - Hex colour
-   * @param {string} size - Size name: xs, sm, md, lg
+   * @param {string} size - Size name: xs, sm, md, lg. Older versions use this.
+   * @param {number} pixels - The size
    */
-  addSymbolLayer(x, y, symbol, colour, size) {
+  addSymbolLayer(x, y, symbol, colour, size, pixels) {
     const layer = {
       type: "symbol",
       id: this.generateId(),
@@ -224,6 +225,7 @@ export class LayerManager {
         y,
         colour,
         size,
+        pixels,
       },
     };
 

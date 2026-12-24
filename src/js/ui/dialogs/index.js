@@ -47,7 +47,7 @@ export { showFrontMatterDialog, showViewSnapshotsDialog, updateViewSnapshotsButt
 import { initSsceDialogs } from "./ssce-dialogs.js";
 
 // Tool dialogs
-export { showStepsResetDialog, showSymbolPickerDialog } from "./tool-dialogs.js";
+export { showStepsResetDialog, showSymbolPickerDialog, showEditSymbolsDialog } from "./tool-dialogs.js";
 import { initToolDialogs } from "./tool-dialogs.js";
 
 // Settings dialog

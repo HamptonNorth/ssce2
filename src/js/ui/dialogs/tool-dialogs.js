@@ -8,11 +8,12 @@
  * - initToolDialogs() - Initialize tool dialog event handlers
  * - showStepsResetDialog() - Show the steps counter reset dialog
  * - showSymbolPickerDialog() - Show the symbol selection dialog
+ * - showEditSymbolsDialog() - Add or remove symbols
  */
 
 import { modules } from "../../state.js";
 import { showToast } from "../../utils/toast.js";
-import { getSymbols } from "../../utils/config.js";
+import { getSymbols, saveSymbols } from "../../utils/config.js";
 
 // ============================================================================
 // Initialization
@@ -148,7 +149,7 @@ export function showSymbolPickerDialog() {
 
   // Handle empty symbols array
   if (symbols.length === 0) {
-    showToast("No symbols configured in .env", "error");
+    showToast("No symbols configured", "error");
     return;
   }
 
@@ -156,8 +157,7 @@ export function showSymbolPickerDialog() {
   grid.innerHTML = "";
 
   // Adjust grid columns based on number of symbols
-  // Max 5 columns for better layout with up to 20 symbols
-  const cols = Math.min(5, Math.ceil(Math.sqrt(symbols.length)));
+  const cols = Math.min(10, Math.ceil(Math.sqrt(symbols.length)));
   grid.className = `grid gap-2`;
   grid.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
 
@@ -182,4 +182,95 @@ export function showSymbolPickerDialog() {
   });
 
   dialog.showModal();
+}
+
+// ============================================================================
+// Edit Symbols Dialog
+// ============================================================================
+
+/**
+ * The symbols in some text, each once. Leaves out spaces, letters and digits, which often come
+ * along when copying from a web page.
+ * @param {string} text
+ * @returns {string[]}
+ */
+export function splitSymbols(text) {
+  const parts = Array.from(new Intl.Segmenter().segment(text), ({ segment }) => segment); // Some symbols are several characters
+  return [...new Set(parts.filter((part) => !/^[\s\p{L}\p{Nd}]+$/u.test(part)))];
+}
+
+/** How to get the system's own list of emoji */
+function emojiKeys() {
+  if (/Mac/.test(navigator.platform)) return "Ctrl+Cmd+Space opens a list of them.";
+  if (/Win/.test(navigator.platform)) return "Windows+. (full stop) opens a list of them.";
+  return "On KDE, Meta+. (full stop) opens a list of them.";
+}
+
+/**
+ * Let the user add and remove symbols
+ * @returns {Promise<boolean>} Whether the list was changed
+ */
+export function showEditSymbolsDialog() {
+  const dialog = document.getElementById("dialog-edit-symbols");
+  const grid = document.getElementById("edit-symbols-grid");
+  const input = document.getElementById("edit-symbols-input");
+  const save = document.getElementById("edit-symbols-save");
+  let symbols = [...getSymbols()];
+  document.getElementById("edit-symbols-keys").textContent = emojiKeys();
+  input.value = "";
+
+  const show = () => {
+    grid.replaceChildren(...symbols.map((symbol) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "w-9 h-9 text-xl rounded-sm bg-gray-700 hover:bg-red-700 transition-colors flex items-center justify-center";
+      button.textContent = symbol;
+      button.title = "Remove";
+      button.addEventListener("click", () => {
+        symbols = symbols.filter((other) => other !== symbol);
+        show();
+      });
+      return button;
+    }));
+    save.disabled = symbols.length === 0;
+  };
+
+  const add = () => {
+    const added = splitSymbols(input.value);
+    if (input.value.trim() && added.length === 0) return showToast("There are no symbols in that", "error");
+    symbols = [...new Set([...symbols, ...added])];
+    input.value = "";
+    show();
+    grid.scrollTop = grid.scrollHeight; // To the new ones
+  };
+
+  return new Promise((resolve) => {
+    let changed = false;
+    const finish = async (list) => {
+      try {
+        await saveSymbols(list);
+        modules.symbolsTool.setSymbols(getSymbols());
+        changed = true;
+        dialog.close();
+      } catch (err) {
+        showToast(`Could not save the symbols: ${err.message}`, "error");
+      }
+    };
+    document.getElementById("edit-symbols-add").onclick = add;
+    input.onkeydown = (e) => {
+      if (e.key !== "Enter") return;
+      e.preventDefault(); // Would close the dialog
+      add();
+    };
+    save.onclick = () => {
+      add(); // In case something is still in the box
+      if (!input.value) finish(symbols);
+    };
+    document.getElementById("edit-symbols-standard").onclick = () => finish(null);
+    document.getElementById("edit-symbols-cancel").onclick = () => dialog.close();
+    dialog.onclose = () => resolve(changed);
+    show();
+    dialog.showModal();
+    input.focus();
+  });
 }

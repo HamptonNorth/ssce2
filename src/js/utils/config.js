@@ -250,11 +250,36 @@ export function getArrowheadStyles() {
 
 /**
  * Get available symbols for the Symbols tool
- * @returns {string[]} Array of symbol characters (max 20)
+ * @returns {string[]} Array of symbol characters
  */
 export function getSymbols() {
-  const symbols = defaults?.symbols ?? ["✔", "❌", "⚫"];
-  return symbols.slice(0, 20);
+  return defaults?.symbols ?? ["✔", "❌", "⚫"];
+}
+
+/**
+ * Keep the user's own list of symbols
+ * @param {string[]|null} symbols - Null for the standard ones
+ */
+export async function saveSymbols(symbols) {
+  await run("save_setting", { name: "symbols", value: symbols });
+  defaults.symbols = JSON.parse(await run("get_defaults_config")).symbols;
+}
+
+/**
+ * Get the sizes of new symbols
+ * @returns {Object} Pixels for each size name
+ */
+export function getSymbolSizes() {
+  return defaults?.symbolSizes ?? { xs: 16, sm: 24, md: 36, lg: 48 };
+}
+
+/**
+ * Get the size of a symbol layer in pixels
+ * @param {Object} data - The layer's data. Older drawings have no pixels, and used the text sizes.
+ * @returns {number}
+ */
+export function getSymbolPixels({ pixels, size }) {
+  return pixels ?? getTextSize(size).fontSize;
 }
 
 /**

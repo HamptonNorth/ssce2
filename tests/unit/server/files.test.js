@@ -90,7 +90,19 @@ test("settings: bundled, then the user's own, with ~ expanded", async () => {
   const path = await config.save_defaults_config({ data: '{"paths":{"library":"~/x"},"mine":true}' });
   expect(path).toBe(config.get_user_config_path());
   expect(path).toStartWith(dir);
-  expect(JSON.parse(await config.get_defaults_config())).toEqual({ paths: { library: join(homedir(), "x") }, mine: true });
+  expect(JSON.parse(await config.get_defaults_config())).toEqual({ ...bundled, paths: { library: join(homedir(), "x") }, mine: true }); // Settings the user's file doesn't have are the bundled ones
+
+  // One setting at a time, which leaves the rest of the file as it is
+  await config.save_setting({ name: "symbols", value: ["🙂"] });
+  expect(JSON.parse(readFileSync(path, "utf8"))).toEqual({ paths: { library: "~/x" }, mine: true, symbols: ["🙂"] });
+  expect(JSON.parse(await config.get_defaults_config()).symbols).toEqual(["🙂"]);
+  await config.save_setting({ name: "symbols", value: null });
+  expect(JSON.parse(await config.get_defaults_config()).symbols).toEqual(bundled.symbols);
+
+  // Settings saved when there were 15 standard symbols still get the new ones
+  await config.save_setting({ name: "symbols", value: bundled.symbols.slice(0, 15) });
+  expect(JSON.parse(await config.get_defaults_config()).symbols).toHaveLength(40);
+
 
   await autosave.delete_autosave({ path }); // How the frontend resets to defaults
   expect(JSON.parse(await config.get_defaults_config()).mine).toBeUndefined();

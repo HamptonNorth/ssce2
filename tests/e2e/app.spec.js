@@ -807,6 +807,80 @@ test("a redacted image can still be dragged past the edge", async ({ page, launc
   await expect.poll(() => canvasSize(page).then(([width]) => width)).toBeGreaterThan(128);
 });
 
+test("symbols: sizes, and the user's own list", async ({ page, launch, home }) => {
+  await launch(join(home, "pic.png"));
+  await expect(page.locator("#filename")).toHaveText("pic.png");
+  await paste(page, await makePng(page, 400, 300));
+  await expect.poll(() => canvasSize(page)).toEqual([400, 428]);
+  const card = page.locator(".property-card");
+  const symbols = () => card.locator("button.w-9").allTextContents();
+  const heights = () => page.evaluate(() => Promise.all([import("/js/state.js"), import("/js/utils/smart-guides.js")]).then(([{ modules }, { getLayerBounds }]) => modules.layerManager.layers.filter((l) => l.type === "symbol").map((l) => {
+    const { top, bottom } = getLayerBounds(l, modules.canvasManager.ctx);
+    return Math.round(bottom - top);
+  })));
+
+  await page.click("#btn-more-tools");
+  await page.click("#more-tool-symbols");
+  expect(await symbols()).toHaveLength(40);
+  await expect(page.locator("#text-options")).toBeHidden(); // The text size, which symbols don't use
+  await expect.poll(() => page.evaluate(() => document.getElementById("property-card-container").getAnimations().length)).toBe(0);
+  let x = 20;
+  for (const size of ["xs", "sm", "md", "lg"]) {
+    await card.locator(`[data-value="${size}"]`).click();
+    await page.locator("#main-canvas").click({ position: { x, y: 150 } });
+    x += 70;
+  }
+  const [xs, sm, md, lg] = await heights();
+  expect(xs).toBeGreaterThan(12);
+  expect(sm / xs).toBeCloseTo(24 / 16, 0);
+  expect(md / xs).toBeCloseTo(36 / 16, 0);
+  expect(lg).toBeGreaterThan(40);
+  expect(await page.evaluate(() => import("/js/state.js").then((m) => m.state.textSize))).toBe("md"); // Text keeps its own size
+
+  // Flattening doesn't cut anything off
+  const flattened = await page.evaluate(async () => {
+    const { modules } = await import("/js/state.js");
+    const { getLayerBounds } = await import("/js/utils/smart-guides.js");
+    const { layers } = modules.layerManager;
+    const bounds = getLayerBounds(layers.at(-1), modules.canvasManager.ctx); // The largest one
+    (await import("/js/ui/toolbar.js")).setActiveTool("select");
+    modules.selectTool.selectedLayerIndices = [layers.length - 2, layers.length - 1];
+    const { handleFlattenSelected } = await import("/js/clipboard.js");
+    await handleFlattenSelected(() => {}, () => {});
+    while (modules.layerManager.layers.at(-1).type !== "image") await new Promise((resolve) => setTimeout(resolve, 10)); // Once its image has loaded
+    const { data } = modules.layerManager.layers.at(-1);
+    return data.x <= bounds.left && data.y <= bounds.top && data.x + data.width >= bounds.right && data.y + data.height >= bounds.bottom;
+  });
+  expect(flattened).toBe(true);
+
+  // Add some, with text that came along, and remove one
+  await page.click("#btn-selected-more-tool");
+  await page.click("#symbols-edit");
+  await page.fill("#edit-symbols-input", "Rocket 🚀 🏴󠁧󠁢󠁳󠁣󠁴󠁿🚀 ✅ 2");
+  await page.press("#edit-symbols-input", "Enter");
+  await page.locator("#edit-symbols-grid button", { hasText: "🇦🇽" }).click();
+  await page.click("#edit-symbols-save");
+  await expect(page.locator("#dialog-edit-symbols")).toBeHidden();
+  const mine = await symbols();
+  expect(mine).toHaveLength(41);
+  expect(mine.slice(-2)).toEqual(["🚀", "🏴󠁧󠁢󠁳󠁣󠁴󠁿"]);
+  expect(mine).not.toContain("🇦🇽");
+
+  // Cancelling changes nothing, and the list is still there after a restart
+  await page.click("#symbols-edit");
+  await page.locator("#edit-symbols-grid button").first().click();
+  await page.click("#edit-symbols-cancel");
+  expect(await symbols()).toEqual(mine);
+  await page.reload();
+  await page.click("#btn-more-tools");
+  await page.click("#more-tool-symbols");
+  await expect.poll(symbols).toEqual(mine);
+
+  await page.click("#symbols-edit");
+  await page.click("#edit-symbols-standard");
+  await expect.poll(symbols).toHaveLength(40);
+});
+
 test("Borders goes around all of several images", async ({ page, launch, home }) => {
   await launch(join(home, "pic.png"));
   await expect(page.locator("#filename")).toHaveText("pic.png");

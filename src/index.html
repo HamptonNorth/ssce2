@@ -1005,6 +1005,25 @@
             </form>
         </dialog>
 
+        <!-- Edit Symbols Dialog -->
+        <dialog id="dialog-edit-symbols" class="bg-gray-800 text-gray-100 rounded-lg p-6 backdrop:bg-black/50">
+            <h2 class="text-lg font-semibold mb-2">Edit Symbols</h2>
+            <p class="text-sm text-gray-400 mb-2">Click a symbol to remove it.</p>
+            <div id="edit-symbols-grid" class="flex flex-wrap gap-1 overflow-y-auto mb-4" style="width: 396px; max-height: 40vh"></div>
+            <label for="edit-symbols-input" class="block text-sm text-gray-400 mb-2">Type or paste symbols to add. <span id="edit-symbols-keys"></span></label>
+            <div class="flex gap-2 mb-4">
+                <input type="text" id="edit-symbols-input" class="flex-1 bg-gray-700 border border-gray-600 rounded-sm px-2 py-1 text-xl" autocomplete="off" />
+                <button type="button" id="edit-symbols-add" class="px-4 py-2 rounded-sm bg-gray-700 hover:bg-gray-600">Add</button>
+            </div>
+            <div class="flex justify-between items-center">
+                <button type="button" id="edit-symbols-standard" class="px-4 py-2 rounded-sm bg-gray-700 hover:bg-gray-600 text-sm">Standard Symbols</button>
+                <div class="flex gap-2">
+                    <button type="button" id="edit-symbols-cancel" class="px-4 py-2 rounded-sm bg-gray-700 hover:bg-gray-600">Cancel</button>
+                    <button type="button" id="edit-symbols-save" class="px-4 py-2 rounded-sm bg-blue-600 hover:bg-blue-500">Save</button>
+                </div>
+            </div>
+        </dialog>
+
         <!-- Generic Alert Modal (replaces browser alert()) -->
         <dialog id="dialog-alert" class="bg-gray-800 text-gray-100 rounded-lg p-6 backdrop:bg-black/50 max-w-md">
             <div class="flex flex-col items-center text-center">

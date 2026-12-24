@@ -7,6 +7,7 @@ import { state, modules } from "./state.js";
 import { imageFromFile } from "./utils/image-ops.js";
 import { showToast } from "./utils/toast.js";
 import { getTextSize } from "./utils/config.js";
+import { getLayerBounds } from "./utils/smart-guides.js";
 
 // ============================================================================
 // Clipboard Operations
@@ -127,20 +128,6 @@ function getTextFontSize(size) {
 }
 
 /**
- * Helper: Get step font size from size name
- */
-function getStepFontSize(size) {
-  return getTextSize(size).fontSize;
-}
-
-/**
- * Helper: Get symbol font size from size name
- */
-function getSymbolFontSize(size) {
-  return getTextSize(size).fontSize;
-}
-
-/**
  * Handle flatten selected layers - merge selected layers into a single image layer
  * @param {Function} updateStatusBar - Callback to update status bar
  * @param {Function} updateUndoRedoButtons - Callback to update undo/redo buttons
@@ -212,16 +199,11 @@ export async function handleFlattenSelected(updateStatusBar, updateUndoRedoButto
       maxX = Math.max(maxX, layer.data.x + maxWidth);
       maxY = Math.max(maxY, layer.data.y + lines.length * lineHeight);
     } else if (layer.type === "step" || layer.type === "symbol") {
-      // For step/symbol, measure the single character
-      const ctx = modules.canvasManager.ctx;
-      const fontSize = layer.type === "step" ? getStepFontSize(layer.data.size) : getSymbolFontSize(layer.data.size);
-      ctx.font = `${fontSize}px sans-serif`;
-      const metrics = ctx.measureText(layer.data.symbol);
-
-      minX = Math.min(minX, layer.data.x);
-      minY = Math.min(minY, layer.data.y);
-      maxX = Math.max(maxX, layer.data.x + metrics.width);
-      maxY = Math.max(maxY, layer.data.y + fontSize);
+      const { left, top, right, bottom } = getLayerBounds(layer, modules.canvasManager.ctx);
+      minX = Math.min(minX, left);
+      minY = Math.min(minY, top);
+      maxX = Math.max(maxX, right);
+      maxY = Math.max(maxY, bottom);
     }
   });
 
