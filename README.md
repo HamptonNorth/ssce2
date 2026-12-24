@@ -2,7 +2,7 @@
 
 A lightweight editor for annotating screenshots. SSCE2 is a single executable built with Bun: a small local server that opens the editor in a Chromium app window (no tabs or address bar).
 
-> **Status:** works on Linux, and is tested on KDE. There are no packages yet, so [install it from source](#install-linux). Windows and macOS are planned. SSCE2 replaces the Tauri version, [ssce-tauri](https://github.com/HamptonNorth/ssce-tauri), and opens the same `.ssce` files.
+> **Status:** works on Linux, and is tested on KDE. There is no release yet. Packages for Windows and macOS are written but have not been tested. SSCE2 replaces the Tauri version, [ssce-tauri](https://github.com/HamptonNorth/ssce-tauri), and opens the same `.ssce` files.
 
 ## Features
 
@@ -78,7 +78,7 @@ Each tool displays a slide-down settings panel with tool-specific options:
 
 ## Requirements
 
-- To run: a Chromium-based browser (Brave, Chrome, Chromium or Edge). On Linux, `kdialog` (KDE) or `zenity` (GNOME) for file dialogs.
+- To run: a Chromium-based browser (Brave, Chrome, Chromium or Edge), but not from Flatpak. On Linux, `kdialog` (KDE) or `zenity` (GNOME) for file dialogs.
 - To develop: any recent [Bun](https://bun.com). `bun install` fetches the exact version the project uses.
 
 ```bash
@@ -88,9 +88,11 @@ bun install
 bun run test
 ```
 
-## Install (Linux)
+## Install
 
-There are no packages yet, so install from source:
+Packages will be on the [Releases page](https://github.com/HamptonNorth/ssce2/releases): `.deb` and `.rpm` for Linux, an installer for Windows, and a `.dmg` for macOS (Apple silicon). The [user guide](src/USER_DOCUMENTATION.md#installation) has the steps.
+
+To install from source on Linux:
 
 ```bash
 bun run install:app
@@ -113,7 +115,7 @@ All settings are in `src/config/defaults.json`, which is bundled with the applic
 - **Symbols/Steps** - Emoji characters for annotation tools
 - **Auto-save** - Timing, temp directory, snapshot reminder threshold
 
-User customizations are saved to `~/.config/ssce2/defaults.json` (Linux) or AppData (Windows) and take priority over bundled defaults. Click "Reset to Defaults" in Settings to restore original values.
+User customizations are saved to `~/.config/ssce2/defaults.json` (Linux), `%APPDATA%\ssce2` (Windows) or `~/Library/Application Support/ssce2` (macOS) and take priority over bundled defaults. Click "Reset to Defaults" in Settings to restore original values.
 
 ## Keyboard Shortcuts
 
@@ -166,7 +168,8 @@ ssce2/
 │   └── css/
 ├── desktop/           # Menu entry, file type and capture script
 ├── icons/             # Application icons
-├── scripts/           # Installer, and builds src/vendor (Tailwind CSS and libraries)
+├── packaging/         # Sources for the RPM, Windows and macOS packages
+├── scripts/           # Compiles, packages and installs. Also builds src/vendor (Tailwind CSS and libraries)
 ├── tests/             # unit/ (bun test), e2e/ (Playwright) and desktop/ (needs KDE)
 ├── CLAUDE.md          # Design, phases and development guidance
 └── HISTORY.md         # Development history
@@ -178,9 +181,16 @@ ssce2/
 bun run test       # Unit tests
 bun run test:e2e   # Browser tests (first time: bunx playwright install chromium)
 bun run test:desktop   # The installed app on an invisible KDE desktop
+bun run test:window    # The app in a real window, on any system
 ```
 
 Use `bun run test` rather than `bun test`: it runs the project's pinned Bun instead of your global one.
+
+## Releasing
+
+`bun run package` makes the packages for the system it runs on, in `dist/`. Linux needs `dpkg-deb` and `rpmbuild`, and Windows needs [Inno Setup 6](https://jrsoftware.org/isinfo.php).
+
+GitHub Actions builds them all. Set the version in `package.json` and commit it, run `bun run test:desktop` on KDE, then push a tag such as `v2.0.0`. This tests and packages SSCE2 on each system, and makes a draft release for you to check and publish. To build packages without a release, run the Release workflow by hand.
 
 ## Licence
 

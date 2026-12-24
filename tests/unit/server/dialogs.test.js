@@ -1,13 +1,19 @@
 // The dialogs, with stand-ins for kdialog and zenity that record what they were asked
-import { afterAll, beforeEach, expect, test } from "bun:test";
+import { afterAll, beforeEach, expect, test as anyTest } from "bun:test";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { dialogCommands } from "../../../server/dialogs.js";
 import { sandbox } from "./helpers.js";
 
+const test = anyTest.skipIf(process.platform === "win32"); // The stand-ins are shell scripts
 const dir = sandbox();
+const { platform } = process;
+const pretend = (value) => Object.defineProperty(process, "platform", { value });
 const saved = { PATH: process.env.PATH, XDG_CURRENT_DESKTOP: process.env.XDG_CURRENT_DESKTOP };
-afterAll(() => Object.assign(process.env, saved));
+afterAll(() => {
+  Object.assign(process.env, saved);
+  pretend(platform);
+});
 
 const log = join(dir, "asked");
 const filters = [{ name: "PNG Image", extensions: ["png"] }, { name: "All Files", extensions: ["*"] }];
@@ -31,7 +37,10 @@ printf '%s\\n' "${tool}" "$@" > "${log}$n"
   process.env.PATH = bin;
 }
 const asked = (n = 0) => readFileSync(log + n, "utf8").trimEnd().split("\n");
-beforeEach(() => (process.env.XDG_CURRENT_DESKTOP = "KDE"));
+beforeEach(() => {
+  process.env.XDG_CURRENT_DESKTOP = "KDE";
+  pretend("linux");
+});
 
 test("opens with kdialog on KDE and zenity elsewhere", async () => {
   answer(["kdialog", "zenity"], "/a é.png");
@@ -86,4 +95,29 @@ test("adds a missing extension, and asks before replacing a file", async () => {
   expect(await save("old", null)).toBeNull();
   expect(asked(1)).toContain("old.png already exists. Replace it?");
   expect(await save("old", "")).toBe(join(dir, "old.png"));
+});
+
+// Whether the scripts work is tested on Windows and macOS themselves, by tests/desktop/window.js
+test("asks PowerShell on Windows and osascript on macOS", async () => {
+  const bin = join(dir, "bin");
+  for (const [system, tool] of [["win32", "powershell"], ["darwin", "osascript"]]) {
+    pretend(system);
+    const reply = async (script, command, options) => {
+      rmSync(bin, { recursive: true, force: true });
+      mkdirSync(bin);
+      writeFileSync(join(bin, tool), `#!/bin/bash\nprintf '%s' "$SSCE2_DIALOG" > "${log}"\n${script}\n`, { mode: 0o755 });
+      process.env.PATH = bin;
+      return dialogCommands[command](options);
+    };
+    const request = () => JSON.parse(readFileSync(log, "utf8"));
+
+    expect(await reply(`printf '/a é.png\\r\\n'`, "dialog_open", { title: "It\u2019s \"open\"", defaultPath: dir, filters: [filters[0]] })).toBe("/a é.png");
+    expect(request()).toEqual({ kind: "open", title: "It\u2019s \"open\"", folder: dir, name: "", filter: "PNG Image|*.png", extensions: ["png"] });
+
+    expect(await reply("exit 3", "dialog_save", { title: "Save", defaultPath: join(dir, "x.png"), filters })).toBeNull();
+    expect(request()).toEqual({ kind: "save", title: "Save", folder: dir, name: "x.png", filter: "PNG Image|*.png|All Files|*.*", extensions: [] });
+
+    // A broken script must not look like the user cancelling
+    await expect(reply("echo Broken >&2; exit 1", "dialog_folder", { title: "T", defaultPath: dir })).rejects.toThrow("Broken");
+  }
 });

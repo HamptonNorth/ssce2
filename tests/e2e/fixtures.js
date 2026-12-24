@@ -4,7 +4,7 @@ import { copyFileSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
-const ROOT = join(import.meta.dirname, "../..");
+const ROOT = join(__dirname, "../.."); // Not import.meta, which Playwright cannot load under Node
 // Set E2E_APP=dist/ssce2 to test the compiled app instead of the source
 const APP = process.env.E2E_APP ? [resolve(process.env.E2E_APP)] : [join(ROOT, "node_modules/.bin/bun"), join(ROOT, "main.js")];
 
@@ -38,7 +38,7 @@ export const test = base.extend({
     );
 
     await use(async (...args) => {
-      const env = { ...process.env, HOME: home, SSCE2_PORT: String(48100 + info.parallelIndex) };
+      const env = { ...process.env, HOME: home, USERPROFILE: home, APPDATA: join(home, "AppData/Roaming"), LOCALAPPDATA: join(home, "AppData/Local"), SSCE2_PORT: String(48100 + info.parallelIndex) };
       delete env.XDG_CONFIG_HOME;
       delete env.XDG_CACHE_HOME;
       const server = spawn(APP[0], [...APP.slice(1), "--no-window", ...args], { env });

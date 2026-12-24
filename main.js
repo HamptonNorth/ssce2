@@ -12,6 +12,7 @@ import { closeWindow, openWindow, raiseWindow } from "./server/window.js";
 // Fixed, because saved preferences (localStorage) belong to the port. The override is for testing.
 const PORT = Number(process.env.SSCE2_PORT) || 47616;
 const webDir = join(import.meta.dir, "src");
+const isMac = process.platform === "darwin";
 const noWindow = process.argv.includes("--no-window");
 
 /** Report an error, in a dialog if SSCE2 was not started from a terminal */
@@ -42,6 +43,7 @@ Object.assign(commands, backend.commands);
 announce(PORT, server.instanceSecret);
 
 let browser = null;
+const browsers = []; // Every one opened, in case an earlier one is still running at the end
 let pageSeen = false; // Whether the page has loaded in the current window
 
 /** The page has connected. Send it any file that arrived while it was loading. */
@@ -55,7 +57,7 @@ function onPage() {
 function onOpen(path) {
   if (server.hasPage()) {
     server.send(path ? "open-file" : "focus", path);
-    raiseWindow().catch((err) => console.error("Could not raise the window:", err.message));
+    raiseWindow(browser).catch((err) => console.error("Could not raise the window:", err.message));
     return;
   }
   if (path) backend.queueFile(path);
@@ -68,15 +70,18 @@ async function showWindow() {
   let current;
   try {
     current = browser = openWindow(server.newLaunchUrl());
+    browsers.push(current);
   } catch (err) {
     await report(err.message);
     return quit(1);
   }
-  await current.exited;
+  // On macOS a browser keeps running after its last window closes, so watch the page as well
+  await (isMac ? Promise.race([current.exited, pageGone()]) : current.exited);
 
   // The browser has its own profile, so it normally lives exactly as long as the window. But if
   // an earlier browser process still had the profile open, that one has taken over the window.
-  for (let last = Date.now(); Date.now() - last < (pageSeen ? 2000 : 5000); await Bun.sleep(200)) {
+  // On macOS, allow longer than the page takes to reconnect.
+  for (let last = Date.now(); Date.now() - last < (pageSeen && !isMac ? 2000 : 5000); await Bun.sleep(200)) {
     if (server.hasPage()) last = Date.now();
   }
   if (current !== browser) return; // Launched again meanwhile
@@ -84,7 +89,13 @@ async function showWindow() {
   quit(pageSeen ? 0 : 1);
 }
 
+/** Wait until the page has loaded and then disconnected */
+async function pageGone() {
+  while (!pageSeen || server.hasPage()) await Bun.sleep(500);
+}
+
 function quit(code = 0) {
+  for (const b of browsers) if (b.exitCode === null && b.signalCode === null) closeWindow(b);
   closeDialog();
   retire(PORT);
   server.stop();
@@ -93,10 +104,7 @@ function quit(code = 0) {
 }
 
 for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"]) {
-  process.on(signal, () => {
-    if (browser) closeWindow(browser);
-    quit();
-  });
+  process.on(signal, () => quit());
 }
 
 if (noWindow) console.log(`SSCE2 is running. Open (works once): ${server.newLaunchUrl()}`);

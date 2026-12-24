@@ -9,7 +9,8 @@ export const PNG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAA
 /** A temporary folder for one test file, with all of SSCE2's own folders moved inside it. */
 export function sandbox() {
   const dir = mkdtempSync(join(tmpdir(), "ssce2-unit-"));
-  const changed = { XDG_CONFIG_HOME: join(dir, "config"), XDG_CACHE_HOME: join(dir, "cache"), XDG_RUNTIME_DIR: join(dir, "run"), APPDATA: join(dir, "config"), LOCALAPPDATA: join(dir, "cache") };
+  const changed = { XDG_CONFIG_HOME: join(dir, "config"), XDG_CACHE_HOME: join(dir, "cache"), XDG_RUNTIME_DIR: join(dir, "run"), XDG_DATA_HOME: join(dir, "data"), XDG_DATA_DIRS: join(dir, "shared"), APPDATA: join(dir, "config"), LOCALAPPDATA: join(dir, "cache") };
+  if (process.platform === "darwin") changed.HOME = join(dir, "home"); // Settings are always in the home folder there
   const saved = {};
   beforeAll(() => {
     for (const key in changed) {

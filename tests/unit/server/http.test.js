@@ -103,7 +103,7 @@ test("a second launch hands over its file, and needs the secret", async () => {
   expect(await handOver(port, "/a é.png")).toBe(true);
   expect(await handOver(port, null)).toBe(true);
   expect(opened).toEqual(["/a é.png", null]);
-  expect(statSync(join(runtimeDir(), `ssce2-${port}.secret`)).mode & 0o777).toBe(0o600);
+  if (process.platform !== "win32") expect(statSync(join(runtimeDir(), `ssce2-${port}.secret`)).mode & 0o777).toBe(0o600);
 
   // A web page has an origin, so it is refused even with the secret
   const headers = { origin, authorization: `Bearer ${server.instanceSecret}` };

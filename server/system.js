@@ -2,6 +2,7 @@
 import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { arch, platform, release } from "node:os";
+import { resolve } from "node:path";
 import pkg from "../package.json";
 import { configDir } from "./paths.js";
 
@@ -24,6 +25,7 @@ export const systemCommands = {
 
   open_in_default_app({ path }) {
     if (!existsSync(path)) throw new Error(`File does not exist: ${path}`);
-    Bun.spawn([OPENERS[platform()] || "xdg-open", path], { stdin: "ignore", stdout: "ignore", stderr: "ignore" }).unref();
+    // Explorer needs backslashes, which resolve() gives on Windows
+    Bun.spawn([OPENERS[platform()] || "xdg-open", resolve(path)], { stdin: "ignore", stdout: "ignore", stderr: "ignore" }).unref();
   },
 };

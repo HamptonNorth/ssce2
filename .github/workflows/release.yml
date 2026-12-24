@@ -1,0 +1,106 @@
+# Builds the packages. To make a release:
+#   1. Set the version in package.json, and commit it
+#   2. git tag v2.0.0 && git push origin v2.0.0
+#   3. Check the draft release on GitHub, then publish it
+# To only build the packages, run this workflow by hand. They are attached to the run.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    uses: ./.github/workflows/test.yml
+
+  package:
+    needs: test
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check that the tag matches the version in package.json
+        if: github.ref_type == 'tag'
+        shell: bash
+        run: test "$GITHUB_REF_NAME" = "v$(node -p "require('./package.json').version")"
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+
+      - run: bun install --frozen-lockfile
+
+      - name: Install rpmbuild
+        if: runner.os == 'Linux'
+        run: command -v rpmbuild || (sudo apt-get update && sudo apt-get install -y rpm)
+
+      - name: Build and package
+        shell: bash
+        run: |
+          bun scripts/build.js
+          bun scripts/package.js
+
+      - name: Install the Linux packages
+        if: runner.os == 'Linux'
+        run: |
+          start='timeout 5 ssce2 --no-window | tee /dev/stderr | grep -q "SSCE2 is running"'
+          sudo apt-get update && sudo apt-get install -y ./dist/*.deb
+          bash -c "$start"
+          docker run --rm -v "$PWD/dist:/dist:ro" fedora:latest sh -c "dnf install -y /dist/*.rpm && $start"
+
+      - name: Install the Windows package and use it
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $setup = Get-ChildItem dist/*-setup.exe
+          $install = Start-Process $setup -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES' -Wait -PassThru
+          if ($install.ExitCode -ne 0) { exit $install.ExitCode }
+          bun tests/desktop/window.js "$env:LOCALAPPDATA/Programs/SSCE2/ssce2.exe"
+
+      - name: Install the macOS package and use it
+        if: runner.os == 'macOS'
+        run: |
+          hdiutil attach -quiet -mountpoint /tmp/ssce2 dist/*.dmg
+          cp -R /tmp/ssce2/SSCE2.app /Applications/
+          hdiutil detach -quiet /tmp/ssce2
+          codesign --verify --deep --strict /Applications/SSCE2.app
+          bun tests/desktop/window.js /Applications/SSCE2.app/Contents/MacOS/ssce2
+          # The app itself is a script that starts the program
+          open -a SSCE2 icons/128x128.png
+          for i in $(seq 20); do nc -z 127.0.0.1 47616 && exit 0; sleep 1; done
+          echo "SSCE2.app did not start the program"; exit 1
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ runner.os }}
+          path: dist/ssce2-*
+          if-no-files-found: error
+
+  release:
+    needs: package
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Draft the release
+        run: |
+          (cd dist && sha256sum ssce2-* > SHA256SUMS)
+          case "$GITHUB_REF_NAME" in *-*) pre=--prerelease ;; esac
+          gh release create "$GITHUB_REF_NAME" dist/* --draft --generate-notes $pre
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}

@@ -1,5 +1,5 @@
 // Single instance: a second launch passes its file to the copy already running.
-// The two share a secret, in a file only this user can read.
+// The two share a secret, in a file only this user can read (on Windows, because of the folder it is in).
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { runtimeDir } from "./paths.js";
@@ -22,6 +22,16 @@ export const retire = (port) => rmSync(secretFile(port), { force: true });
  * @returns {Promise<boolean>} False if no copy answered
  */
 export async function handOver(port, path, wait = 3000) {
+  if (process.platform === "win32") {
+    // Only the program the user just started may bring a window to the front. Pass that on.
+    try {
+      const { dlopen } = await import("bun:ffi");
+      const { symbols } = dlopen("user32.dll", { AllowSetForegroundWindow: { args: ["u32"], returns: "i32" } });
+      symbols.AllowSetForegroundWindow(0xffffffff); // To any program
+    } catch (err) {
+      console.error("The window may stay behind others:", err.message);
+    }
+  }
   for (const end = Date.now() + wait; Date.now() < end; await Bun.sleep(100)) {
     try {
       const response = await fetch(`http://127.0.0.1:${port}/instance/open`, {

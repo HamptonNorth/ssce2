@@ -4,13 +4,13 @@ import { join } from "node:path";
 
 export function configDir() {
   if (platform() === "win32") return join(process.env.APPDATA || join(homedir(), "AppData/Roaming"), "ssce2");
-  if (platform() === "darwin") return join(homedir(), "Library/Application Support/ssce2");
+  if (platform() === "darwin") return join(process.env.HOME || homedir(), "Library/Application Support/ssce2");
   return join(process.env.XDG_CONFIG_HOME || join(homedir(), ".config"), "ssce2");
 }
 
 export function cacheDir() {
   if (platform() === "win32") return join(process.env.LOCALAPPDATA || join(homedir(), "AppData/Local"), "ssce2");
-  if (platform() === "darwin") return join(homedir(), "Library/Caches/ssce2");
+  if (platform() === "darwin") return join(process.env.HOME || homedir(), "Library/Caches/ssce2");
   return join(process.env.XDG_CACHE_HOME || join(homedir(), ".cache"), "ssce2");
 }
 
@@ -24,5 +24,5 @@ export function dataDir() {
 export const runtimeDir = () => process.env.XDG_RUNTIME_DIR || cacheDir();
 
 export function expandHome(path) {
-  return path.replace(/^~(?=$|[/\\])/, () => homedir());
+  return /^~(?=$|[/\\])/.test(path) ? join(homedir(), path.slice(1)) : path;
 }

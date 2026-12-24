@@ -27,7 +27,64 @@ A simple, powerful screen capture editor for annotating screenshots and images. 
 
 ## Installation
 
-SSCE2 is in development and has no release yet. Installation steps will be added with the first release.
+SSCE2 needs one of these browsers, which it uses to show its window: **Brave, Chrome, Chromium or Edge**. Your own tabs, bookmarks and history in that browser are not affected.
+
+Download the file for your system from https://github.com/HamptonNorth/ssce2/releases
+
+### Linux
+
+**Debian, Ubuntu, Mint and similar** - download the `.deb` file, then:
+
+```
+cd ~/Downloads
+sudo apt install ./ssce2-*.deb
+```
+
+**Fedora** - download the `.rpm` file, then:
+
+```
+cd ~/Downloads
+sudo dnf install ./ssce2-*.rpm
+```
+
+**openSUSE** - download the `.rpm` file, then:
+
+```
+cd ~/Downloads
+sudo zypper install --allow-unsigned-rpm ./ssce2-*.rpm
+```
+
+SSCE2 is then in the application menu, under Graphics. To remove it, use `sudo apt remove ssce2`, `sudo dnf remove ssce2` or `sudo zypper remove ssce2`.
+
+If you installed SSCE2 from source before, run `bun run uninstall:app` first. Otherwise your own copy is used instead of the package.
+
+### Windows
+
+1. Download the file ending in `-setup.exe`, and open it.
+2. The installer is not signed, so Windows may say "Windows protected your PC". Click **More info**, then **Run anyway**.
+3. SSCE2 is then in the Start menu.
+
+It installs for your user only and needs no administrator. To remove it, go to **Settings > Apps > Installed apps**.
+
+### macOS
+
+This needs a Mac with Apple silicon (M1 or later).
+
+1. Download the `.dmg` file, open it, and drag SSCE2 to Applications.
+2. Open SSCE2. It is not signed by a registered Apple developer, so macOS refuses the first time. Click **Done**.
+3. Go to **System Settings > Privacy & Security**, scroll down to the message about SSCE2, and click **Open Anyway**.
+
+While SSCE2 is open, the Dock shows your browser's icon rather than SSCE2's. To remove SSCE2, drag it from Applications to the Bin.
+
+### Updating
+
+Install the new version the same way, after closing SSCE2. Your settings and drawings are kept, as they are when you remove SSCE2.
+
+### Capturing the Screen
+
+- **Linux:** right-click SSCE2 in the menu and choose **Capture Area**. This needs Spectacle (KDE) or gnome-screenshot. On KDE you can give it a key: open System Settings > Keyboard > Shortcuts, add the application SSCE2, and set a shortcut for "Capture Area".
+- **Windows:** press Win+Shift+S and select an area, then press Ctrl+V in SSCE2.
+- **macOS:** press Ctrl+Cmd+Shift+4 and select an area, then press Cmd+V in SSCE2.
 
 ---
 
@@ -437,6 +494,8 @@ The ZIP is saved to the source folder by default. The full output path is displa
 
 ## Keyboard Shortcuts
 
+On macOS, use Cmd instead of Ctrl for the file and editing shortcuts.
+
 ### File Operations
 
 | Shortcut | Action |
@@ -585,7 +644,8 @@ If you closed without saving, annotations are lost. Always save your work:
 ### Application Won't Start
 
 1. Check that a Chromium-based browser (Brave, Chrome, Chromium or Edge) is installed
-2. Run `ssce2` from a terminal to see any error message
+2. On Linux, run `ssce2` from a terminal to see any error message
+3. To use a particular browser, set the environment variable `SSCE2_BROWSER` to the full path of its program
 
 ---
 
@@ -628,14 +688,20 @@ SSCE edits one image at a time, but you can batch-export your .ssce files to PNG
 ### System Requirements
 
 - 64-bit processor
-- A Chromium-based browser: Brave, Chrome, Chromium or Edge
+- A Chromium-based browser: Brave, Chrome, Chromium or Edge. On Linux, browsers installed with Flatpak are not found.
+- On Linux, `kdialog` or `zenity` for file dialogs. The packages install one if needed.
 
-### File Locations (Linux)
+### File Locations
 
-- Settings and library: `~/.config/ssce2/`
-- Auto-saved work: `~/.ssce-temp/`
+| | Settings and library | Browser profile |
+|---|---|---|
+| Linux | `~/.config/ssce2/` | `~/.local/share/ssce2/`, or `~/snap/<browser>/common/ssce2/` for a browser installed as a snap |
+| Windows | `%APPDATA%\ssce2\` | in the same folder |
+| macOS | `~/Library/Application Support/ssce2/` | in the same folder |
 
-### Command Line Usage
+Auto-saved work is in `.ssce-temp` in your home folder on every system.
+
+### Command Line Usage (Linux)
 
 ```
 ssce2                    # Open with empty canvas

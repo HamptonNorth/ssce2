@@ -10,13 +10,15 @@
   },
   "scripts": {
     "start": "./node_modules/.bin/bun main.js",
-    "build": "./node_modules/.bin/bun compile --trim main.js --asset src --outfile dist/ssce2",
+    "build": "./node_modules/.bin/bun scripts/build.js",
+    "package": "bun run build && ./node_modules/.bin/bun scripts/package.js",
     "install:app": "bun run build && ./node_modules/.bin/bun scripts/install.js",
     "uninstall:app": "./node_modules/.bin/bun scripts/install.js --uninstall",
     "css": "./node_modules/.bin/bun scripts/vendor.js --css",
     "vendor": "./node_modules/.bin/bun scripts/vendor.js",
     "test": "./node_modules/.bin/bun test",
     "test:e2e": "./node_modules/.bin/bun --bun node_modules/@playwright/test/cli.js test",
+    "test:window": "bun run build && ./node_modules/.bin/bun tests/desktop/window.js",
     "test:desktop": "bun run build && ./node_modules/.bin/bun tests/desktop/run.js",
     "test:all": "bun run test && bun run test:e2e"
   },
