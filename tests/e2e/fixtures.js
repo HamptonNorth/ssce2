@@ -59,12 +59,16 @@ export const test = base.extend({
       await ready;
     });
 
+    // Stopping the server can cause errors of its own, if the page is still using it. So collect
+    // the errors first, after a round trip to the page, which brings in any still on their way.
+    if (!page.isClosed()) await page.evaluate(() => {});
+    const found = [...problems];
     for (const server of servers) {
       if (server.exitCode !== null) continue;
       server.kill();
       await new Promise((resolve) => server.on("exit", resolve));
     }
-    expect(problems).toEqual([]);
+    expect(found).toEqual([]);
   },
 
   /** Stands in for the native dialogs: choose(path) sets what the next one returns. */
