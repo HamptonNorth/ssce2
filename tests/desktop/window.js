@@ -76,6 +76,7 @@ try {
   await exits(app, "closing the window ends SSCE2");
 } catch (err) {
   console.error(`FAIL  ${err.message}`);
+  if (process.env.GITHUB_ACTIONS) console.log(`::error::Window test: ${err.message.replaceAll("\n", "%0A")}`); // Shows it on the pull request
   process.exitCode = 1;
   app?.kill();
   await Bun.sleep(1000);

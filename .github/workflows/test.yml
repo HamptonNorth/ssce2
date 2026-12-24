@@ -43,5 +43,5 @@ jobs:
 
       # The runners have no desktop on Linux. There, run "bun run test:desktop" on KDE before a release.
       - name: Window and dialogs
-        if: runner.os != 'Linux'
+        if: runner.os != 'Linux' && !cancelled() # Even if a browser test failed, to learn more from each run
         run: bun tests/desktop/window.js
