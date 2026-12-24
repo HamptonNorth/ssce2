@@ -4,6 +4,26 @@ import { expect, test } from "./fixtures.js";
 
 const layers = (page) => page.evaluate(() => import("/js/state.js").then((m) => m.modules.layerManager.getLayers().length));
 
+const canvasSize = (page) => page.evaluate(() => [document.getElementById("main-canvas").width, document.getElementById("main-canvas").height]);
+/** Where each image is on the canvas: [x, y] */
+const imagePositions = (page) => page.evaluate(() => import("/js/state.js").then((m) => m.modules.layerManager.getLayers().filter((l) => l.type === "image").map((l) => [l.data.x, l.data.y])));
+
+/** A PNG of one colour, as base64 */
+const makePng = (page, width, height) => page.evaluate(([width, height]) => {
+  const canvas = Object.assign(document.createElement("canvas"), { width, height });
+  const c = canvas.getContext("2d");
+  c.fillStyle = "#00ff00";
+  c.fillRect(0, 0, width, height);
+  return canvas.toDataURL().split(",")[1];
+}, [width, height]);
+
+/** Press Ctrl+V with this image on the clipboard */
+const paste = (page, png) => page.evaluate((data) => {
+  const clipboardData = new DataTransfer();
+  clipboardData.items.add(new File([Uint8Array.from(atob(data), (c) => c.charCodeAt(0))], "b.png", { type: "image/png" }));
+  document.body.dispatchEvent(new ClipboardEvent("paste", { clipboardData, bubbles: true }));
+}, png);
+
 /** Draw a line, which adds one layer */
 async function drawLine(page) {
   await page.click("#btn-tool-line");
@@ -81,9 +101,8 @@ test("copy, then paste with Ctrl+V", async ({ page, launch, home, context }) => 
   await page.keyboard.press("Control+c");
   await expect(page.locator("#toast-container")).toContainText("copied");
   await page.keyboard.press("Control+v");
-  await expect(page.locator("#dialog-paste-position")).toBeVisible();
-  await page.click("#paste-confirm");
   await expect.poll(() => layers(page)).toBe(2);
+  expect(await canvasSize(page)).toEqual([128, 256]);
 });
 
 test("offers to recover work after a crash, with the right date", async ({ page, launch, home, choose }) => {
@@ -260,7 +279,7 @@ test("a screen capture opens as a new image, asking first if changes would be lo
 });
 
 test("more captures can be added to the image", async ({ page, launch, home }) => {
-  const size = () => page.evaluate(() => [document.getElementById("main-canvas").width, document.getElementById("main-canvas").height]);
+  const size = () => canvasSize(page);
   await launch();
   await page.route("**/command/capture_screen", (route) => route.fulfill({ json: { value: join(home, "pic.png") } }));
   const add = async (kind) => {
@@ -272,18 +291,175 @@ test("more captures can be added to the image", async ({ page, launch, home }) =
   await expect.poll(size).toEqual([128, 128]);
   await drawLine(page);
 
+  // Each goes below the one before, without a question
   await add("area");
-  await page.click('#dialog-combine [data-position="right"]');
-  await expect.poll(size).toEqual([256, 128]);
-  // A third, without pressing Enter to confirm the second
+  await expect.poll(size).toEqual([128, 256]);
   await add("window");
-  await page.click('#dialog-combine [data-position="below"]');
-  await page.keyboard.press("Enter");
-  await expect.poll(size).toEqual([256, 256]);
+  await expect.poll(size).toEqual([128, 384]);
   expect(await layers(page)).toBe(4); // The line can still be edited
+  await page.keyboard.press("Control+z");
+  await expect.poll(size).toEqual([128, 256]);
+
+  // While the Combine tool waits for Enter: what it placed is kept
+  await page.keyboard.press("c");
+  await paste(page, readFileSync(join(home, "pic.png")).toString("base64"));
+  await page.click('#dialog-combine [data-position="right"]');
+  await expect.poll(size).toEqual([256, 256]);
+  await add("area");
+  await expect.poll(size).toEqual([256, 384]);
+  expect(await layers(page)).toBe(5);
+});
+
+test("a pasted image can be dragged anywhere, and the canvas follows", async ({ page, launch, home, choose }) => {
+  await launch(join(home, "pic.png")); // 128 x 128
+  await expect(page.locator("#filename")).toHaveText("pic.png");
+  const size = () => canvasSize(page);
+  const png = await makePng(page, 100, 60);
+  const green = (x, y) => page.evaluate(([x, y]) => {
+    const [r, g, b] = document.getElementById("main-canvas").getContext("2d").getImageData(x, y, 1, 1).data;
+    return g > 250 && r < 5 && b < 5; // Brave changes colours slightly when a page reads them
+  }, [x, y]);
+  /** Drag by an exact distance. Ctrl turns snapping off, so press it after the image is held. */
+  const drag = async (from, dx, dy) => {
+    const canvas = page.locator("#main-canvas");
+    await canvas.hover({ position: { x: from[0], y: from[1] } });
+    const box = await canvas.boundingBox();
+    await page.mouse.move(box.x + from[0], box.y + from[1]);
+    await page.mouse.down();
+    await page.keyboard.down("Control");
+    await page.mouse.move(box.x + from[0] + dx, box.y + from[1] + dy, { steps: 3 });
+    const shown = await page.locator(".dragged-image").count();
+    await page.mouse.up();
+    await page.keyboard.up("Control");
+    await expect(page.locator(".dragged-image")).toHaveCount(0);
+    return shown;
+  };
+
+  await paste(page, png);
+  await expect.poll(size).toEqual([128, 188]);
+  expect(await imagePositions(page)).toEqual([[0, 0], [0, 128]]);
+  await expect(page.locator("#filename")).toHaveText("• pic.png");
+
+  // From below to the right. The pointer leaves the canvas, and the room below is not needed any more.
+  expect(await drag([50, 158], 140, -128)).toBe(1); // Visible outside the canvas too
+  await expect.poll(size).toEqual([240, 128]);
+  expect(await imagePositions(page)).toEqual([[0, 0], [140, 0]]);
+  // Past the top left corner
+  await drag([190, 30], -160, -20);
+  await expect.poll(size).toEqual([148, 148]);
+  expect(await imagePositions(page)).toEqual([[20, 20], [0, 0]]);
+  // It is all there, and the selection is not part of the image
+  for (const [x, y] of [[1, 1], [98, 1], [1, 58], [98, 58]]) expect(await green(x, y), `${x},${y}`).toBe(true);
+  expect(await page.evaluate(() => document.getElementById("selection-canvas").getContext("2d").getImageData(0, 0, 148, 148).data.some((v) => v > 0))).toBe(true);
 
   await page.keyboard.press("Control+z");
-  await expect.poll(size).toEqual([256, 128]);
+  await expect.poll(size).toEqual([240, 128]);
+  await page.keyboard.press("Control+z");
+  await expect.poll(size).toEqual([128, 188]);
+  await page.keyboard.press("Control+y");
+  await expect.poll(size).toEqual([240, 128]);
+  // The arrow keys do the same
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("ArrowRight");
+  await expect.poll(size).toEqual([250, 128]);
+  await page.keyboard.press("Control+z");
+  await expect.poll(size).toEqual([240, 128]);
+
+  // Something drawn in the new room keeps it
+  await page.click("#btn-tool-line");
+  await drag([150, 90], 60, 20);
+  await expect.poll(() => layers(page)).toBe(3);
+  await page.keyboard.press("v");
+  await page.locator("#main-canvas").click({ position: { x: 190, y: 20 } });
+  await page.keyboard.press("Delete");
+  await expect.poll(() => layers(page)).toBe(2);
+  const [width, height] = await size();
+  expect(width).toBeGreaterThanOrEqual(210);
+  expect(width).toBeLessThan(240);
+  expect(height).toBe(128);
+  // Nothing needs it now
+  await page.locator("#main-canvas").click({ position: { x: 180, y: 100 } });
+  await page.keyboard.press("Delete");
+  await expect.poll(size).toEqual([128, 128]);
+  await page.keyboard.press("Control+z");
+  await page.keyboard.press("Control+z");
+  await expect.poll(size).toEqual([240, 128]);
+
+  // Nor does a paste into a preview keep the preview's size
+  await page.keyboard.press("r");
+  await paste(page, png);
+  await expect.poll(size).toEqual([240, 188]);
+  await expect(page.locator(".cursor-select")).toBeVisible();
+
+  const out = join(home, "out.png");
+  choose(out);
+  await page.keyboard.press("Control+e");
+  await expect(page.locator("#toast-container")).toContainText("Exported: out.png");
+  const blue = await page.evaluate(async (data) => {
+    const image = new Image();
+    image.src = `data:image/png;base64,${data}`;
+    await image.decode();
+    const c = Object.assign(document.createElement("canvas"), { width: image.width, height: image.height }).getContext("2d");
+    c.drawImage(image, 0, 0);
+    const { data: d } = c.getImageData(0, 0, image.width, image.height);
+    let count = 0;
+    for (let i = 0; i < d.length; i += 4) if (Math.abs(d[i] - 59) < 12 && Math.abs(d[i + 1] - 130) < 12 && d[i + 2] > 230) count++; // The outline's colour
+    return count;
+  }, readFileSync(out).toString("base64"));
+  expect(blue).toBe(0);
+
+  // Zoomed to fit, the handles that resize the canvas are at its corners
+  await paste(page, await makePng(page, 3000, 2000));
+  await expect.poll(size).toEqual([3000, 2188]);
+  await expect(page.locator("#zoom-label")).not.toHaveText("100%");
+  const box = await page.locator("#main-canvas").boundingBox();
+  const corner = await page.locator('[data-handle="br"]').boundingBox();
+  expect(Math.abs(corner.x + 5 - box.x - box.width)).toBeLessThan(2);
+  expect(Math.abs(corner.y + 5 - box.y - box.height)).toBeLessThan(2);
+});
+
+test("the canvas grows to hold added images of any size", async ({ page, launch, home }) => {
+  await launch(join(home, "pic.png")); // 128 x 128
+  await expect(page.locator("#filename")).toHaveText("pic.png");
+  const wide = await makePng(page, 300, 60);
+  const size = () => canvasSize(page);
+  // The first image, the added one, and whether all four corners of the added one are on the canvas
+  const placed = () => page.evaluate(() => import("/js/state.js").then(({ modules }) => {
+    const [first, added] = modules.layerManager.getLayers().filter((l) => l.type === "image").map((l) => l.data);
+    const c = document.getElementById("main-canvas").getContext("2d");
+    const corners = [[1, 1], [298, 1], [1, 58], [298, 58]].every(([x, y]) => c.getImageData(added.x + x, added.y + y, 1, 1).data[1] > 250); // Brave changes colours slightly when a page reads them
+    return [first.x, first.y, added.x, added.y, corners];
+  }));
+
+  for (const [position, expected, where] of [
+    ["below", [300, 188], [0, 0, 0, 128, true]],
+    ["above", [300, 188], [0, 60, 0, 0, true]],
+    ["left", [428, 128], [300, 0, 0, 0, true]],
+    ["right", [428, 128], [0, 0, 128, 0, true]],
+  ]) {
+    await page.keyboard.press("c");
+    await paste(page, wide);
+    await page.click(`#dialog-combine [data-position="${position}"]`);
+    await expect.poll(size, position).toEqual(expected);
+    expect(await placed(), position).toEqual(where);
+    if (position !== "right") {
+      await page.keyboard.press("Escape");
+      await expect.poll(size).toEqual([128, 128]);
+    }
+  }
+
+  // The arrow keys can move it past any edge, and back again
+  await page.keyboard.press("Shift+ArrowUp");
+  await page.keyboard.press("Shift+ArrowRight");
+  await expect.poll(size).toEqual([438, 138]);
+  expect(await placed()).toEqual([0, 10, 138, 0, true]);
+  await page.keyboard.press("Shift+ArrowDown");
+  await page.keyboard.press("Shift+ArrowLeft");
+  await expect.poll(size).toEqual([428, 128]);
+  expect(await placed()).toEqual([0, 0, 128, 0, true]);
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Control+z");
+  await expect.poll(size).toEqual([128, 128]);
 });
 
 test("a reopened file can be undone layer by layer, whatever its snapshots", async ({ page, launch, home, choose }) => {

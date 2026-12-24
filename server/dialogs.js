@@ -36,6 +36,7 @@ const TOOLS = {
     folder: (title, start) => ({ args: ["--title", title, "--getexistingdirectory", start] }),
     ask: (title, text) => ({ args: ["--title", title, "--warningyesno", text] }),
     error: (text) => ({ args: ["--title", "SSCE2", "--error", text] }),
+    menu: (text, items) => ({ args: ["--title", "SSCE2", "--default", items[0], "--menu", text, ...items.flatMap((item) => [item, item])] }),
   },
   zenity: {
     open: (title, start, filters) => ({ args: ["--file-selection", `--title=${title}`, `--filename=${asFolder(start)}`, ...gtkFilters(filters)] }),
@@ -43,6 +44,7 @@ const TOOLS = {
     folder: (title, start) => ({ args: ["--file-selection", "--directory", `--title=${title}`, `--filename=${asFolder(start)}`] }),
     ask: (title, text) => ({ args: ["--question", "--no-markup", `--title=${title}`, `--text=${text}`] }),
     error: (text) => ({ args: ["--error", "--no-markup", "--title=SSCE2", `--text=${text}`] }),
+    menu: (text, items) => ({ args: ["--list", "--title=SSCE2", `--text=${text}`, "--column=", "--hide-header", "--height=320", ...items] }),
   },
   // No double quotes in this script, because it is passed as an argument
   powershell: scripted(["-NoProfile", "-NonInteractive", "-Command", `
@@ -204,6 +206,16 @@ export const dialogCommands = {
     return accepted ? full : null;
   },
 };
+
+/**
+ * Let the user pick from a list. Linux only.
+ * @returns {Promise<string|null>} The item, or null if cancelled
+ */
+export async function showMenu(text, items) {
+  const tool = findTool();
+  const { accepted, output } = await show(tool, TOOLS[tool].menu(text, items));
+  return accepted && items.includes(output) ? output : null;
+}
 
 /** Show an error when there is no window or terminal to show it in */
 export async function showError(text) {

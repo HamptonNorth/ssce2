@@ -503,6 +503,7 @@
             <!-- Canvas wrapper with checkerboard background for transparency -->
             <div id="canvas-wrapper" class="relative canvas-checkerboard shadow-2xl">
                 <canvas id="main-canvas"></canvas>
+                <canvas id="selection-canvas" class="absolute top-0 left-0 w-full h-full pointer-events-none"></canvas>
 
                 <!-- Text input overlay (hidden by default) -->
                 <textarea id="text-input" class="absolute hidden bg-transparent border-none outline-hidden resize-none overflow-hidden" placeholder="Type text..." rows="1"></textarea>
@@ -894,70 +895,6 @@
                 <p class="text-xs text-gray-500 text-center">Use arrow keys to fine-tune position after placing</p>
                 <div class="flex justify-end gap-2">
                     <button type="button" id="combine-cancel" class="px-4 py-2 rounded-sm bg-gray-700 hover:bg-gray-600">Cancel</button>
-                </div>
-            </form>
-        </dialog>
-
-        <!-- Paste Position Dialog -->
-        <dialog id="dialog-paste-position" class="bg-gray-800 text-gray-100 rounded-lg p-6 backdrop:bg-black/50 min-w-[500px]">
-            <h2 class="text-lg font-semibold mb-4">Paste Image</h2>
-            <form method="dialog" class="space-y-4">
-                <!-- Position method tabs -->
-                <div class="flex gap-2 mb-4 border-b border-gray-600">
-                    <button type="button" class="paste-method-tab active px-4 py-2" data-method="manual">Manual Position</button>
-                    <button type="button" class="paste-method-tab px-4 py-2" data-method="relative">Relative Position</button>
-                    <button type="button" class="paste-method-tab px-4 py-2" data-method="click">Click to Position</button>
-                </div>
-
-                <!-- Manual position panel -->
-                <div id="paste-panel-manual" class="paste-panel">
-                    <label class="block text-sm text-gray-400 mb-2">Position (X, Y):</label>
-                    <div class="flex items-center gap-2">
-                        <input type="number" id="paste-x" class="w-24 bg-gray-700 border border-gray-600 rounded-sm px-3 py-2" placeholder="X" value="0" />
-                        <input type="number" id="paste-y" class="w-24 bg-gray-700 border border-gray-600 rounded-sm px-3 py-2" placeholder="Y" value="0" />
-                        <span class="text-sm text-gray-500">px</span>
-                    </div>
-                    <p class="text-xs text-gray-500 mt-1">Canvas will expand if image falls outside current bounds</p>
-                </div>
-
-                <!-- Relative position panel -->
-                <div id="paste-panel-relative" class="paste-panel hidden">
-                    <label class="block text-sm text-gray-400 mb-2">Position relative to current image:</label>
-                    <div class="space-y-3">
-                        <!-- Edge selection -->
-                        <div>
-                            <label class="block text-xs text-gray-500 mb-1">Edge:</label>
-                            <select id="paste-edge" class="w-full bg-gray-700 border border-gray-600 rounded-sm px-3 py-2">
-                                <option value="top">Top</option>
-                                <option value="right">Right</option>
-                                <option value="bottom">Bottom</option>
-                                <option value="left">Left</option>
-                            </select>
-                        </div>
-
-                        <!-- Alignment selection -->
-                        <div id="paste-alignment-container">
-                            <label class="block text-xs text-gray-500 mb-1">Alignment:</label>
-                            <select id="paste-alignment" class="w-full bg-gray-700 border border-gray-600 rounded-sm px-3 py-2">
-                                <!-- Options populated by JS based on edge selection -->
-                            </select>
-                        </div>
-                    </div>
-                    <p class="text-xs text-gray-500 mt-2">Image will be positioned at the selected edge with chosen alignment</p>
-                </div>
-
-                <!-- Click position panel -->
-                <div id="paste-panel-click" class="paste-panel hidden">
-                    <p class="text-sm text-gray-400 mb-2">Right-click on the canvas to set the insertion point for the pasted image.</p>
-                    <div class="bg-gray-700 rounded-sm p-3 text-sm">
-                        <p class="text-gray-300">Selected position: <span id="click-position-display" class="text-blue-400">Not set</span></p>
-                    </div>
-                    <p class="text-xs text-gray-500 mt-2">The dialog will minimize while you select the position</p>
-                </div>
-
-                <div class="flex justify-end gap-2">
-                    <button type="button" id="paste-cancel" class="px-4 py-2 rounded-sm bg-gray-700 hover:bg-gray-600">Cancel</button>
-                    <button type="submit" id="paste-confirm" class="px-4 py-2 rounded-sm bg-blue-600 hover:bg-blue-500">Paste</button>
                 </div>
             </form>
         </dialog>

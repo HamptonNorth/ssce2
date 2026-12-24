@@ -4,6 +4,7 @@
  * Allows selecting and moving existing layers (arrows, text, etc.)
  */
 
+import { state } from "../state.js";
 import { DragHandleSet, HandleType } from "../utils/drag-handles.js";
 import { getTextSize, getTextLineHeight, getSmartGuidesConfig } from "../utils/config.js";
 import { getLayerBounds, getCombinedBounds, getAlignmentCandidates, detectAlignments, renderGuides } from "../utils/smart-guides.js";
@@ -42,6 +43,7 @@ export class SelectTool {
       hitArea: 10,
       shape: "square",
     });
+    this.draggedImages = null; // Copies of images being dragged, by layer index
     this.activeRectHandle = null; // 'tl', 'tr', 'bl', 'br' for rectangles
     this.rectOriginal = null; // Store original rect for resize calculations
 
@@ -75,8 +77,8 @@ export class SelectTool {
     this.isActive = true;
     const canvas = this.canvasManager.canvas;
     canvas.addEventListener("mousedown", this.handleMouseDown);
-    canvas.addEventListener("mousemove", this.handleMouseMove);
-    canvas.addEventListener("mouseup", this.handleMouseUp);
+    document.addEventListener("mousemove", this.handleMouseMove); // A drag can leave the canvas
+    document.addEventListener("mouseup", this.handleMouseUp);
     canvas.addEventListener("contextmenu", this.handleContextMenu);
 
     // Get reference to context menu
@@ -100,13 +102,14 @@ export class SelectTool {
    * @returns {void}
    */
   deactivate() {
+    this.handleMouseUp(); // Finish a drag
     this.isActive = false;
     this.selectedLayerIndices = [];
     this.isDragging = false;
     const canvas = this.canvasManager.canvas;
     canvas.removeEventListener("mousedown", this.handleMouseDown);
-    canvas.removeEventListener("mousemove", this.handleMouseMove);
-    canvas.removeEventListener("mouseup", this.handleMouseUp);
+    document.removeEventListener("mousemove", this.handleMouseMove);
+    document.removeEventListener("mouseup", this.handleMouseUp);
     canvas.removeEventListener("contextmenu", this.handleContextMenu);
     document.removeEventListener("click", this.handleDocumentClick);
 
@@ -394,6 +397,7 @@ export class SelectTool {
           layer.data.y = startPos.y + dy;
         }
       });
+      this.showDraggedImages();
     }
 
     this.canvasManager.render();
@@ -401,7 +405,7 @@ export class SelectTool {
 
     // Draw smart guides after selection rendering
     if (this.guidesState && this.guidesState.length > 0) {
-      const ctx = this.canvasManager.ctx;
+      const ctx = this.canvasManager.selectionCtx;
       const canvas = this.canvasManager.canvas;
       renderGuides(ctx, this.guidesState, canvas.width, canvas.height);
     }
@@ -409,14 +413,14 @@ export class SelectTool {
 
   /**
    * Handle mouse up - finish dragging
-   * @param {MouseEvent} e - Mouse event
    * @returns {void}
    */
-  handleMouseUp(e) {
+  handleMouseUp() {
     if (!this.isActive) return;
 
     if (this.isDragging) {
       this.isDragging = false;
+      this.hideDraggedImages();
       this.activeRectHandle = null;
       this.rectOriginal = null;
 
@@ -424,6 +428,7 @@ export class SelectTool {
       this.guidesState = null;
       this.alignmentCandidates = null;
       this.canvasManager.render();
+      if (this.dragSaved) this.fitMovedImages();
       this.renderSelection();
 
       // Notify app of layer change for undo/redo
@@ -637,7 +642,7 @@ export class SelectTool {
   renderSelection() {
     if (this.selectedLayerIndices.length === 0) return;
 
-    const ctx = this.canvasManager.ctx;
+    const ctx = this.canvasManager.selectionCtx;
     ctx.save();
 
     // Render selection for each selected layer
@@ -758,7 +763,11 @@ export class SelectTool {
         const imgWidth = layer.data.width || layer.data.image.width;
         const imgHeight = layer.data.height || layer.data.image.height;
 
-        ctx.strokeRect(imgX - 5, imgY - 5, imgWidth + 10, imgHeight + 10);
+        // Inside the canvas, so that all four sides show on an image that reaches its edges
+        const { width, height } = this.canvasManager.getSize();
+        const left = Math.max(1, imgX - 5);
+        const top = Math.max(1, imgY - 5);
+        ctx.strokeRect(left, top, Math.min(width - 1, imgX + imgWidth + 5) - left, Math.min(height - 1, imgY + imgHeight + 5) - top);
       }
     });
 
@@ -811,6 +820,7 @@ export class SelectTool {
     });
 
     this.canvasManager.render();
+    this.fitMovedImages();
     this.renderSelection();
 
     // Notify app of layer change for undo/redo
@@ -819,6 +829,63 @@ export class SelectTool {
         app.notifyLayerChange();
       }
     });
+  }
+
+  /**
+   * Show images being dragged beyond the canvas too, where it will grow to
+   */
+  showDraggedImages() {
+    const { canvas } = this.canvasManager;
+    const { layers } = this.layerManager;
+    this.draggedImages ??= new Map(this.selectedLayerIndices.filter((i) => layers[i].type === "image").map((i) => {
+      const copy = layers[i].data.image.cloneNode();
+      copy.className = "dragged-image";
+      canvas.parentElement.append(copy);
+      return [i, copy];
+    }));
+
+    const rect = canvas.getBoundingClientRect();
+    const scale = rect.width / canvas.width;
+    for (const [i, { style }] of this.draggedImages) {
+      const { x, y, width, height } = layers[i].data;
+      style.left = `${rect.left + x * scale}px`;
+      style.top = `${rect.top + y * scale}px`;
+      style.width = `${width * scale}px`;
+      style.height = `${height * scale}px`;
+    }
+  }
+
+  hideDraggedImages() {
+    this.draggedImages?.forEach((copy) => copy.remove());
+    this.draggedImages = null;
+  }
+
+  /**
+   * Make the canvas hold the selected images, which have just been moved
+   */
+  fitMovedImages() {
+    const { layers } = this.layerManager;
+    const images = this.selectedLayerIndices.filter((i) => layers[i].type === "image");
+    if (images.length === 0) return;
+
+    for (const i of images) {
+      layers[i].data.x = Math.round(layers[i].data.x); // Between pixels, an image is blurred
+      layers[i].data.y = Math.round(layers[i].data.y);
+    }
+    const fitted = !state.canZoom;
+    this.layerManager.fitCanvas(images);
+    // Keep showing the whole image, if that was so before
+    if (fitted) import("../utils/zoom.js").then((zoom) => zoom.recalculateZoom(true));
+  }
+
+  /**
+   * Select one layer
+   * @param {number} index
+   */
+  selectLayer(index) {
+    this.selectedLayerIndices = [index];
+    this.canvasManager.render();
+    this.renderSelection();
   }
 
   /**

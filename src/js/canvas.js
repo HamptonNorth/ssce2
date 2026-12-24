@@ -11,10 +11,17 @@ export class CanvasManager {
   /**
    * Create a new CanvasManager
    * @param {HTMLCanvasElement} canvas - The main canvas element
+   * @param {HTMLCanvasElement} [selectionCanvas] - Lies over it and shows the selection, so that
+   *   copies and saved files never include it
    */
-  constructor(canvas) {
+  constructor(canvas, selectionCanvas) {
     this.canvas = canvas;
     this.ctx = canvas.getContext("2d");
+    this.selectionCtx = selectionCanvas?.getContext("2d");
+
+    // The part of the canvas that was not added to make room for images, or null for all of it.
+    // Kept by LayerManager.fitCanvas().
+    this.ownArea = null;
 
     // Default canvas size from config (will be updated when image loads)
     const defaultSize = getDefaultCanvasSize();
@@ -47,6 +54,11 @@ export class CanvasManager {
     this.height = height;
     this.canvas.width = width;
     this.canvas.height = height;
+    this.ownArea = null;
+    if (this.selectionCtx) {
+      this.selectionCtx.canvas.width = width;
+      this.selectionCtx.canvas.height = height;
+    }
 
     // Update the wrapper size to match
     const wrapper = document.getElementById("canvas-wrapper");
@@ -131,6 +143,7 @@ export class CanvasManager {
    */
   clear() {
     this.ctx.clearRect(0, 0, this.width, this.height);
+    this.selectionCtx?.clearRect(0, 0, this.width, this.height);
   }
 
   /**

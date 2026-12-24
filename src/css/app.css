@@ -228,6 +228,16 @@ body {
 
 #canvas-wrapper {
     overflow: visible;
+    isolation: isolate; /* So that .dragged-image goes behind the canvas, but not behind the page */
+}
+
+/* An image being dragged, seen where it sticks out of the canvas */
+.dragged-image {
+    position: fixed; /* Causes no scrollbars */
+    z-index: -1;
+    max-width: none;
+    opacity: 0.6;
+    pointer-events: none;
 }
 
 /* ============================================================================
@@ -236,6 +246,7 @@ body {
 
 #main-canvas {
     cursor: default;
+    user-select: none; /* A drag that leaves the canvas must not select text */
 }
 
 /* Drawing tools - crosshair cursor */
@@ -313,6 +324,14 @@ body {
     border-bottom: 1px solid rgb(154, 119, 8);
 }
 
+.toast.toast-info {
+    background-color: rgb(20, 32, 55); /* dark blue tint */
+    border-color: var(--color-blue-500);
+    border-top: 1px solid rgb(37, 88, 160);
+    border-right: 1px solid rgb(37, 88, 160);
+    border-bottom: 1px solid rgb(37, 88, 160);
+}
+
 .toast-icon {
     flex-shrink: 0;
     width: 1.25rem;
@@ -346,30 +365,6 @@ body {
     to {
         opacity: 0;
     }
-}
-
-/* ============================================================================
-   Paste Position Dialog Tabs
-   ============================================================================ */
-
-.paste-method-tab {
-    background: transparent;
-    border-bottom: 2px solid transparent;
-    transition: all 0.2s;
-    color: var(--color-gray-400);
-}
-
-.paste-method-tab:hover {
-    color: var(--color-gray-200);
-}
-
-.paste-method-tab.active {
-    color: var(--color-blue-400);
-    border-bottom-color: rgb(96, 165, 250);
-}
-
-.paste-panel {
-    min-height: 120px;
 }
 
 /* ============================================================================

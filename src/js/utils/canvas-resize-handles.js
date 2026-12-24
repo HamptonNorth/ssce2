@@ -105,33 +105,14 @@ export class CanvasResizeHandles {
   }
 
   /**
-   * Position handles around the canvas edges/corners
+   * Position handles around the canvas edges/corners. In percentages, because the canvas may be zoomed.
    */
   positionHandles() {
-    const { width, height } = this.canvasManager.getSize();
-    const half = HANDLE_SIZE / 2;
-
-    // Corners
-    this.setHandlePos("tl", -half, -half);
-    this.setHandlePos("tr", width - half, -half);
-    this.setHandlePos("bl", -half, height - half);
-    this.setHandlePos("br", width - half, height - half);
-
-    // Edges (centered)
-    this.setHandlePos("t", width / 2 - half, -half);
-    this.setHandlePos("b", width / 2 - half, height - half);
-    this.setHandlePos("l", -half, height / 2 - half);
-    this.setHandlePos("r", width - half, height / 2 - half);
-  }
-
-  /**
-   * Set position of a single handle
-   */
-  setHandlePos(id, left, top) {
-    const el = this.handles[id];
-    if (el) {
-      el.style.left = `${left}px`;
-      el.style.top = `${top}px`;
+    for (const [id, el] of Object.entries(this.handles)) {
+      const x = id.includes("l") ? 0 : id.includes("r") ? 100 : 50;
+      const y = id.includes("t") ? 0 : id.includes("b") ? 100 : 50;
+      el.style.left = `calc(${x}% - ${HANDLE_SIZE / 2}px)`;
+      el.style.top = `calc(${y}% - ${HANDLE_SIZE / 2}px)`;
     }
   }
 
@@ -319,10 +300,10 @@ export class CanvasResizeHandles {
    * Update the preview outline during drag
    */
   updatePreview(width, height, offsetX, offsetY) {
-    this.preview.style.left = `${offsetX}px`;
-    this.preview.style.top = `${offsetY}px`;
-    this.preview.style.width = `${width}px`;
-    this.preview.style.height = `${height}px`;
+    this.preview.style.left = `${(offsetX / this.startWidth) * 100}%`;
+    this.preview.style.top = `${(offsetY / this.startHeight) * 100}%`;
+    this.preview.style.width = `${(width / this.startWidth) * 100}%`;
+    this.preview.style.height = `${(height / this.startHeight) * 100}%`;
   }
 
   /**

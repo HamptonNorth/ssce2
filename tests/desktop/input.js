@@ -2,7 +2,7 @@
 // protocol. (Playwright's go straight to the page, so they can't reach other windows.)
 import { connect } from "node:net";
 
-const CODES = { ctrl: 29, s: 31, o: 24, w: 17, esc: 1, enter: 28 };
+const CODES = { ctrl: 29, s: 31, o: 24, w: 17, esc: 1, down: 108, enter: 28 };
 const LEFT_BUTTON = 0x110;
 const IFACE = "org_kde_kwin_fake_input";
 

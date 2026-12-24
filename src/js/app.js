@@ -33,7 +33,7 @@ import { initToolbarEvents, setActiveTool } from "./ui/toolbar.js";
 import { initKeyboardShortcuts } from "./keyboard.js";
 import { newCanvas, openFile, loadFileFromPath, loadImageFile, handleSave, handleSaveAs, handlePrint, handleUndo, handleRedo, updateUndoRedoButtons, setDirectoryConfig, saveAsSsce } from "./file-operations.js";
 import * as bridge from "./bridge.js";
-import { initDialogs, showResizeDialog, showPrintDialog, showCombineDialog, showColourPickerDialog, showPastePositionDialog, showFrontMatterDialog, showViewSnapshotsDialog, updateViewSnapshotsButton, showBulkExportDialog } from "./ui/dialogs/index.js";
+import { initDialogs, showResizeDialog, showPrintDialog, showCombineDialog, showColourPickerDialog, showFrontMatterDialog, showViewSnapshotsDialog, updateViewSnapshotsButton, showBulkExportDialog } from "./ui/dialogs/index.js";
 import { initRecentFilesDialog, showRecentFilesDialog } from "./ui/dialogs/recent-files-dialog.js";
 import { initSearchLibraryDialog, showSearchLibraryDialog } from "./ui/dialogs/search-library-dialog.js";
 import { toggleZoom, updateZoomButton, recalculateZoom, initZoomResizeListener } from "./utils/zoom.js";
@@ -107,7 +107,7 @@ async function init() {
 
   // Initialize canvas and layer managers
   const canvas = document.getElementById("main-canvas");
-  modules.canvasManager = new CanvasManager(canvas);
+  modules.canvasManager = new CanvasManager(canvas, document.getElementById("selection-canvas"));
   modules.layerManager = new LayerManager(modules.canvasManager);
 
   // Initialize tools
@@ -185,7 +185,7 @@ async function init() {
     handleSave: () => handleSaveWithSsceSupport(updateStatusBar),
     handleSaveAs: () => handleSaveAsWithSsceSupport(updateStatusBar),
     handlePrint: () => handlePrint(showPrintDialog),
-    handlePasteFromClipboard: () => handlePasteFromClipboard((file) => loadImageFile(file, updateStatusBar), showPastePositionDialog),
+    handlePasteFromClipboard: () => handlePasteFromClipboard((file) => loadImageFile(file, updateStatusBar), addImage),
     handleCapture,
     handleCopyToClipboard,
     handleFlatten: () => handleFlatten(updateStatusBar, updateUndoRedoButtons),
@@ -214,8 +214,8 @@ async function init() {
     handleUndo,
     handleRedo,
     handleCopyToClipboard,
-    handlePasteFromClipboard: () => handlePasteFromClipboard((file) => loadImageFile(file, updateStatusBar), showPastePositionDialog),
-    showPastePositionDialog,
+    handlePasteFromClipboard: () => handlePasteFromClipboard((file) => loadImageFile(file, updateStatusBar), addImage),
+    addImage,
     setActiveTool,
     loadImageFile: (file) => loadImageFile(file, updateStatusBar),
     handleSnapshot: () => handleSnapshot(false),
@@ -330,13 +330,27 @@ async function openInPlace(filePath) {
   await loadFileFromPath(filePath, updateStatusBar);
 }
 
-/** Combine an image file with the open image, asking where to put it. If nothing is open, just open it. */
+let addImageHintShown = false;
+
+/** Add an image below the open one, selected and ready to be dragged somewhere else */
+function addImage(image) {
+  if (modules.combineTool.isAdjusting) modules.combineTool.confirmAdjustment(); // Keep the one before
+  setActiveTool("select"); // First, because it cancels the preview of a crop or border
+  modules.selectTool.selectLayer(modules.layerManager.addImageBelow(image));
+  recalculateZoom(true); // Show all of the larger image
+  notifyLayerChange();
+  updateStatusBar();
+  if (!addImageHintShown) showToast("Drag the image to move it, or press Delete to remove it.", "info", 4000);
+  addImageHintShown = true;
+}
+
+/** Add an image file to the open image. If nothing is open, just open it. */
 async function addToImage(filePath) {
   if (!modules.layerManager.hasLayers()) return loadFileFromPath(filePath, updateStatusBar);
-  if (modules.combineTool.isAdjusting) modules.combineTool.confirmAdjustment(); // Keep the one before
-  const blob = await (await fetch(await bridge.loadImage(filePath))).blob();
-  modules.combineTool.loadSecondImage(new File([blob], bridge.getFilename(filePath), { type: blob.type })); // First, so that the tool doesn't ask for an image
-  setActiveTool("combine");
+  const image = new Image();
+  image.src = await bridge.loadImage(filePath);
+  await image.decode();
+  addImage(image);
 }
 
 /**

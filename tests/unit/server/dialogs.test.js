@@ -2,7 +2,7 @@
 import { afterAll, beforeEach, expect, test as anyTest } from "bun:test";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { dialogCommands } from "../../../server/dialogs.js";
+import { dialogCommands, showMenu } from "../../../server/dialogs.js";
 import { sandbox } from "./helpers.js";
 
 const test = anyTest.skipIf(process.platform === "win32"); // The stand-ins are shell scripts
@@ -95,6 +95,16 @@ test("adds a missing extension, and asks before replacing a file", async () => {
   expect(await save("old", null)).toBeNull();
   expect(asked(1)).toContain("old.png already exists. Replace it?");
   expect(await save("old", "")).toBe(join(dir, "old.png"));
+});
+
+test("a menu gives the item chosen", async () => {
+  answer(["kdialog"], "Two", null);
+  expect(await showMenu("Pick", ["One", "Two"])).toBe("Two");
+  expect(asked()).toEqual(["kdialog", "--title", "SSCE2", "--default", "One", "--menu", "Pick", "One", "One", "Two", "Two"]);
+  expect(await showMenu("Pick", ["One", "Two"])).toBeNull();
+  answer(["zenity"], "One");
+  expect(await showMenu("Pick", ["One", "Two"])).toBe("One");
+  expect(asked().slice(-2)).toEqual(["One", "Two"]);
 });
 
 // Whether the scripts work is tested on Windows and macOS themselves, by tests/desktop/window.js

@@ -103,18 +103,39 @@ Install the new version the same way, after closing SSCE2. Your settings and dra
 **Method 3: Paste from Clipboard**
 1. Copy an image in another application (screenshot tool, web browser, etc.)
 2. In SSCE2, press Ctrl+V
-3. If an image is already open, choose where to put the new one
+3. If an image is already open, the new one goes below it. See [Several Images in One](#several-images-in-one).
 
 **Method 4: Capture from the Screen (Linux)**
 1. Click **File > Capture > Capture Area** or **Capture Window**. Or, without opening SSCE2 first, right-click SSCE2 in the application menu.
 2. Select the area, or click the window. Press Escape to cancel.
 3. The capture opens as a new image. If you have unsaved changes, SSCE2 asks before replacing them.
 
-*KDE:* this uses Spectacle. SSCE2 gets out of the way while you select. To give captures a key, open System Settings > Keyboard > Shortcuts, add the application SSCE2, and set a shortcut for each kind of capture.
+*KDE:* this uses Spectacle. SSCE2 gets out of the way while you select. See [One key for captures](#one-key-for-captures-kde) to use a key.
+
+#### One Key for Captures (KDE)
+
+SSCE2 can show a small menu of all four kinds of capture when you press a key, such as Print Screen or the camera key on a Logitech keyboard:
+
+1. Open **System Settings > Keyboard > Shortcuts**, click **Add New > Application**, and choose SSCE2.
+2. Under SSCE2, find **Choose What to Capture**, click **Add**, and press the key.
+3. If KDE says that Spectacle uses the key, choose to reassign it.
+
+Then press the key, choose with the arrow keys, and press Enter. Each kind of capture is also in the list, so you can give it a key of its own.
 
 *GNOME (standard Ubuntu):* every kind of capture opens the desktop's own screenshot screen, where you choose an area, a window or the whole screen. SSCE2 can't move out of the way there, so minimise it first, or start from the application menu. GNOME also keeps a copy in your Screenshots folder.
 
-**Several captures in one image:** capture the first, then choose **File > Capture > Add Area to Image** or **Add Window to Image** for each of the others. Choose Above, Below, Left or Right, fine-tune with the arrow keys, then press Enter. Your annotations stay editable. These are also in the application menu, and can have their own keys on KDE.
+#### Several Images in One
+
+Open or capture the first image. Then, for each of the others, press Ctrl+V to paste it, or choose **File > Capture > Add Area to Image** or **Add Window to Image** to capture it (Linux).
+
+- Each new image goes below the rest, and the canvas grows to fit it.
+- It is already selected, so you can drag it somewhere else straight away, even past the edge: the canvas grows or shrinks to match. The arrow keys move it too.
+- Press Delete to remove it, or Ctrl+Z to undo.
+- Each image is a layer of its own, and your annotations stay editable.
+
+To put an image exactly beside another, use the [Combine Tool](#combine-tool-c).
+
+The two Add choices are also in the application menu, and can have their own keys on KDE.
 
 ### Supported Image Formats
 
@@ -171,8 +192,8 @@ When you select a drawing tool, a settings panel slides down showing options for
 Use to select, move, and edit existing annotations.
 
 **Basic Selection:**
-- Click any annotation to select it (shows blue outline)
-- Drag to move the selected item
+- Click any annotation or added image to select it (shows blue outline)
+- Drag to move the selected item. If you drag an image past the edge, the canvas grows.
 - Press Delete to remove it
 
 **Selecting Multiple Items:**
@@ -267,7 +288,7 @@ Draw semi-transparent rectangles to highlight areas.
 
 ### Combine Tool (C)
 
-Merge two images together side-by-side or stacked.
+Merge two images together side-by-side or stacked. The canvas grows to hold both, whatever their sizes.
 
 **How to Use:**
 1. Open your first image

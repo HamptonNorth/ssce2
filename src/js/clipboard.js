@@ -14,18 +14,17 @@ import { getTextSize } from "./utils/config.js";
 
 /**
  * Use a pasted image: open it if the canvas is empty, combine it if the Combine tool
- * is active, and otherwise ask where to put it.
+ * is active, and otherwise add it below the open image.
  * @param {File} file
  * @param {Function} loadImageFile - Callback to load an image file
- * @param {Function} showPastePositionDialog - Callback to show paste position dialog
+ * @param {Function} addImage - Callback to add an image to the open one
  */
-export async function handlePastedImage(file, loadImageFile, showPastePositionDialog) {
+export async function handlePastedImage(file, loadImageFile, addImage) {
   if (!modules.layerManager.hasLayers()) return loadImageFile(file);
   if (state.currentTool === "combine") return modules.combineTool.loadSecondImage(file);
 
   try {
-    state.pendingPasteImage = await imageFromFile(file);
-    showPastePositionDialog();
+    addImage(await imageFromFile(file));
   } catch {
     showToast("Failed to load pasted image", "error");
   }
@@ -35,15 +34,15 @@ export async function handlePastedImage(file, loadImageFile, showPastePositionDi
  * Handle paste from the File menu. The browser asks for permission the first time.
  * (Ctrl+V is handled by the paste event in keyboard.js.)
  * @param {Function} loadImageFile - Callback to load an image file
- * @param {Function} showPastePositionDialog - Callback to show paste position dialog
+ * @param {Function} addImage - Callback to add an image to the open one
  */
-export async function handlePasteFromClipboard(loadImageFile, showPastePositionDialog) {
+export async function handlePasteFromClipboard(loadImageFile, addImage) {
   try {
     for (const item of await navigator.clipboard.read()) {
       const type = item.types.find((t) => t.startsWith("image/"));
       if (!type) continue;
       const file = new File([await item.getType(type)], "pasted-image.png", { type });
-      return await handlePastedImage(file, loadImageFile, showPastePositionDialog);
+      return await handlePastedImage(file, loadImageFile, addImage);
     }
     showToast("No image found in clipboard", "error");
   } catch (err) {

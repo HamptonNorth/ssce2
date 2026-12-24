@@ -1,4 +1,5 @@
 import { getDefaultCanvasSize } from "./utils/config.js";
+import { getCombinedBounds, getLayerBounds } from "./utils/smart-guides.js";
 
 /**
  * SSCE - Layer Manager
@@ -289,12 +290,7 @@ export class LayerManager {
    * Save current state to undo stack (layers + canvas size)
    */
   saveUndoState() {
-    const size = this.canvasManager.getSize();
-    this.undoStack.push({
-      layers: [...this.layers],
-      canvasWidth: size.width,
-      canvasHeight: size.height,
-    });
+    this.undoStack.push(this.currentState());
     // Clear redo stack (new action invalidates redo history)
     this.redoStack = [];
   }
@@ -407,8 +403,8 @@ export class LayerManager {
       this.layers.splice(index, 1);
     }
 
-    // Re-render
-    this.canvasManager.render();
+    // Take back the room that deleted images needed
+    this.fitCanvas();
 
     return true;
   }
@@ -432,33 +428,35 @@ export class LayerManager {
   }
 
   /**
+   * The layers and canvas as they are now, for the undo history
+   */
+  currentState() {
+    const { width, height } = this.canvasManager.getSize();
+    return { layers: [...this.layers], canvasWidth: width, canvasHeight: height, ownArea: this.canvasManager.ownArea };
+  }
+
+  /**
+   * Go back to a state from the undo history
+   */
+  restoreState({ layers, canvasWidth, canvasHeight, ownArea = null }) {
+    this.layers = layers;
+    const size = this.canvasManager.getSize();
+    if (size.width !== canvasWidth || size.height !== canvasHeight) {
+      this.canvasManager.setSize(canvasWidth, canvasHeight);
+      // Update zoom button since canvas size changed
+      import("./utils/zoom.js").then((zoom) => zoom.updateZoomButton());
+    }
+    this.canvasManager.ownArea = ownArea;
+    this.canvasManager.render();
+  }
+
+  /**
    * Undo the last action
    */
   undo() {
     if (!this.canUndo()) return;
-
-    // Save current state to redo stack (with canvas size)
-    const currentSize = this.canvasManager.getSize();
-    this.redoStack.push({
-      layers: [...this.layers],
-      canvasWidth: currentSize.width,
-      canvasHeight: currentSize.height,
-    });
-
-    // Restore previous state
-    const prevState = this.undoStack.pop();
-    this.layers = prevState.layers;
-
-    // Restore canvas size if it changed
-    const size = this.canvasManager.getSize();
-    if (size.width !== prevState.canvasWidth || size.height !== prevState.canvasHeight) {
-      this.canvasManager.setSize(prevState.canvasWidth, prevState.canvasHeight);
-      // Update zoom button since canvas size changed
-      import("./utils/zoom.js").then((zoom) => zoom.updateZoomButton());
-    }
-
-    // Re-render
-    this.canvasManager.render();
+    this.redoStack.push(this.currentState());
+    this.restoreState(this.undoStack.pop());
   }
 
   /**
@@ -466,29 +464,8 @@ export class LayerManager {
    */
   redo() {
     if (!this.canRedo()) return;
-
-    // Save current state to undo stack (with canvas size)
-    const currentSize = this.canvasManager.getSize();
-    this.undoStack.push({
-      layers: [...this.layers],
-      canvasWidth: currentSize.width,
-      canvasHeight: currentSize.height,
-    });
-
-    // Restore redo state
-    const redoState = this.redoStack.pop();
-    this.layers = redoState.layers;
-
-    // Restore canvas size if it changed
-    const size = this.canvasManager.getSize();
-    if (size.width !== redoState.canvasWidth || size.height !== redoState.canvasHeight) {
-      this.canvasManager.setSize(redoState.canvasWidth, redoState.canvasHeight);
-      // Update zoom button since canvas size changed
-      import("./utils/zoom.js").then((zoom) => zoom.updateZoomButton());
-    }
-
-    // Re-render
-    this.canvasManager.render();
+    this.undoStack.push(this.currentState());
+    this.restoreState(this.redoStack.pop());
   }
 
   /**
@@ -541,56 +518,57 @@ export class LayerManager {
   }
 
   /**
-   * Expand canvas to fit a second image at a given position
-   * @param {HTMLImageElement} image - The second image
-   * @param {string} position - 'above', 'below', 'left', 'right'
-   * @returns {{x: number, y: number}} Position for the new image
+   * Add an image below everything else, and make room for it. One undo removes both.
+   * @param {HTMLImageElement} image
+   * @returns {number} Index of the new layer
    */
-  expandCanvasForCombine(image, position) {
-    const currentSize = this.canvasManager.getSize();
-    let newWidth = currentSize.width;
-    let newHeight = currentSize.height;
-    let imageX = 0;
-    let imageY = 0;
-    let offsetX = 0;
-    let offsetY = 0;
+  addImageBelow(image) {
+    this.saveUndoState();
+    this.addLayerDirect(image, 0, this.canvasManager.getSize().height);
+    const index = this.layers.length - 1;
+    this.fitCanvas([index]);
+    return index;
+  }
 
-    switch (position) {
-      case "above":
-        newHeight = currentSize.height + image.height;
-        offsetY = image.height; // Move existing content down
-        imageX = 0;
-        imageY = 0;
-        break;
-      case "below":
-        newHeight = currentSize.height + image.height;
-        imageX = 0;
-        imageY = currentSize.height;
-        break;
-      case "left":
-        newWidth = currentSize.width + image.width;
-        offsetX = image.width; // Move existing content right
-        imageX = 0;
-        imageY = 0;
-        break;
-      case "right":
-        newWidth = currentSize.width + image.width;
-        imageX = currentSize.width;
-        imageY = 0;
-        break;
+  /**
+   * Resize the canvas to hold images that were just added or moved, wherever they are, and take
+   * back room that nothing needs any more. Everything already visible stays visible.
+   * @param {Array<number>} indices - Image layers to show in full. Others that reach past the
+   *   edge stay cut off there.
+   */
+  fitCanvas(indices = []) {
+    const { width, height } = this.canvasManager.getSize();
+    const own = this.canvasManager.ownArea || { left: 0, top: 0, right: width, bottom: height };
+    const areas = [own];
+
+    for (let i = 1; i < this.layers.length; i++) {
+      const bounds = getLayerBounds(this.layers[i], this.canvasManager.ctx);
+      if (!bounds) continue;
+      if (indices.includes(i)) {
+        areas.push(bounds);
+        continue;
+      }
+      if (bounds.left >= own.left && bounds.top >= own.top && bounds.right <= own.right && bounds.bottom <= own.bottom) continue;
+      const margin = this.layers[i].type === "image" ? 0 : 20; // Bounds leave out line widths and arrowheads
+      const visible = {
+        left: Math.max(0, bounds.left - margin),
+        top: Math.max(0, bounds.top - margin),
+        right: Math.min(width, bounds.right + margin),
+        bottom: Math.min(height, bounds.bottom + margin),
+      };
+      if (visible.left < visible.right && visible.top < visible.bottom) areas.push(visible);
     }
 
-    // If we need to offset existing layers, do it before resizing
-    if (offsetX !== 0 || offsetY !== 0) {
-      this.offsetAllLayers(offsetX, offsetY);
-    }
+    const all = getCombinedBounds(areas);
+    const left = Math.floor(all.left);
+    const top = Math.floor(all.top);
+    const newWidth = Math.ceil(all.right) - left;
+    const newHeight = Math.ceil(all.bottom) - top;
 
-    // Resize canvas if needed
-    if (newWidth !== currentSize.width || newHeight !== currentSize.height) {
-      this.canvasManager.setSize(newWidth, newHeight);
-    }
-
-    return { x: imageX, y: imageY };
+    if (left !== 0 || top !== 0) this.offsetAllLayers(-left, -top);
+    if (newWidth !== width || newHeight !== height) this.canvasManager.setSize(newWidth, newHeight);
+    this.canvasManager.ownArea = { left: own.left - left, top: own.top - top, right: own.right - left, bottom: own.bottom - top };
+    this.canvasManager.render();
   }
 
   /**

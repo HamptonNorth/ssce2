@@ -3,6 +3,7 @@
 import { existsSync, mkdirSync, readdirSync, rmSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { showMenu } from "./dialogs.js";
 import { cacheDir } from "./paths.js";
 import { hideWindow, isKde, raiseWindow } from "./window.js";
 
@@ -75,6 +76,37 @@ export async function capture(kind) {
   }
   if (code !== 0) throw new Error(`This desktop could not capture the screen. ${problem.match(/GDBus\.Error:\S+: (.*)/)?.[1] || problem.trim()}`);
   return fileURLToPath(output.trim());
+}
+
+// As in the .desktop file and the File menu
+const MENU = {
+  "Capture Area": { kind: "area", add: false },
+  "Capture Window": { kind: "window", add: false },
+  "Add Area to Image": { kind: "area", add: true },
+  "Add Window to Image": { kind: "window", add: true },
+};
+
+/**
+ * Capture for "ssce2 --capture", which the .desktop file runs
+ * @param {string} kind - "area", "window", or "menu" to let the user choose from all four
+ * @param {boolean} add - Whether it is for the image open in the running copy
+ * @returns {Promise<{file: string, add: boolean}|null>} Null if cancelled
+ */
+export async function captureFromDesktop(kind, add) {
+  if (kind === "menu") {
+    const choice = await showMenu("Capture the screen", Object.keys(MENU));
+    if (!choice) return null;
+    ({ kind, add } = MENU[choice]);
+    await Bun.sleep(300); // While the menu fades out, so that it isn't in the picture
+  }
+  if (add) await hideWindow(); // The window with the first capture is often on top of the next one
+  let file = null;
+  try {
+    file = await capture(kind);
+  } finally {
+    if (add && !file) await raiseWindow(); // Otherwise opening the file does this
+  }
+  return file && { file, add };
 }
 
 export const captureCommands = {

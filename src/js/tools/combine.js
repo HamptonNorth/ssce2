@@ -82,11 +82,16 @@ export class CombineTool {
     // Save state before making changes, for cancel and undo
     this.layerManager.saveUndoState();
 
-    // Expand canvas and get position for new image
-    const pos = this.layerManager.expandCanvasForCombine(this.secondImage, position);
-
-    // Add the image layer
-    this.layerManager.addLayerDirect(this.secondImage, pos.x, pos.y);
+    // Add the image beside the canvas, then make room for it
+    const { width, height } = this.canvasManager.getSize();
+    const [x, y] = {
+      above: [0, -this.secondImage.height],
+      below: [0, height],
+      left: [-this.secondImage.width, 0],
+      right: [width, 0],
+    }[position];
+    this.layerManager.addLayerDirect(this.secondImage, x, y);
+    this.layerManager.fitCanvas([this.layerManager.getLayers().length - 1]);
 
     // Start adjustment mode
     this.startAdjustment();
@@ -98,10 +103,8 @@ export class CombineTool {
       }
     });
 
-    // Update zoom button after combining images
-    import("../utils/zoom.js").then((zoom) => {
-      zoom.updateZoomButton();
-    });
+    // Show all of the larger image
+    import("../utils/zoom.js").then((zoom) => zoom.recalculateZoom(true));
   }
 
   /**
@@ -177,7 +180,7 @@ export class CombineTool {
     if (lastLayer.type === "image") {
       lastLayer.data.x += dx;
       lastLayer.data.y += dy;
-      this.canvasManager.render();
+      this.layerManager.fitCanvas([layers.length - 1]);
     }
   }
 

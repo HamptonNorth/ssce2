@@ -280,15 +280,29 @@ const parts = {
     }));
     check("captures the window that is clicked", size[0] >= width && size[0] < width + 200 && size[1] >= height && size[1] < height + 200, `${size.join("x")}, window ${width}x${height}`);
 
-    // From a shortcut, SSCE2 stays where it is, so put the other window in front
-    await kwin(`workspace.activeWindow = workspace.windowList().find((w) => w.desktopFileName === "org.kde.kdialog"); answer(1);`);
-    const added = Bun.spawn([APP, "--capture=window", "--add"], { env, stdout: "ignore", stderr: "ignore" });
+    // From a shortcut, by way of the menu. SSCE2 has just come to the front, so it is in the way.
+    const minimised = () => until("SSCE2 to get out of the way", async () => (await find(id)).minimized);
+    const shortcut = (...args) => Bun.spawn([APP, ...args], { env, stdout: "ignore", stderr: "ignore" });
+    let added = shortcut("--capture=window", "--add");
+    await minimised();
+    await Bun.sleep(2000);
+    await press("esc");
+    await added.exited;
+    await restored();
+    check("a shortcut to add also minimises SSCE2, and cancelling brings it back", true);
+
+    added = shortcut("--capture=menu");
+    await until("the menu", async () => (await windows()).filter((w) => w.id === "org.kde.kdialog").length === 2);
+    await Bun.sleep(700);
+    await screenshot("menu");
+    for (let i = 0; i < 3; i++) await press("down"); // To the last one: Add Window to Image
+    await press("enter");
+    await minimised();
     await Bun.sleep(2000);
     await drag([800, 500], [800, 500]);
-    await until("the second capture", () => added.exited.then((code) => code === 0));
-    await until("the question where to put it", () => page.evaluate(() => document.getElementById("dialog-combine").open));
-    await page.click('#dialog-combine [data-position="below"]');
-    check("a second capture can be combined with the first", await until("one image with both", () => page.evaluate((h) => document.getElementById("main-canvas").height === 2 * h, size[1])));
+    check("the capture menu works with the keyboard", (await Promise.race([added.exited, Bun.sleep(8000)])) === 0);
+    await restored();
+    check("a second capture goes below the first", await until("one image with both", () => page.evaluate((h) => document.getElementById("main-canvas").height === 2 * h, size[1])));
     target.kill();
     app.kill();
     await app.exited;

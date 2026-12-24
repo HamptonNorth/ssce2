@@ -7,7 +7,7 @@
  * Architecture:
  * - alert-confirm.js: Generic alert, confirm, and choice modals
  * - file-dialogs.js: Save As, Browse, Save Options
- * - image-dialogs.js: Resize, Print, Paste Position, Combine
+ * - image-dialogs.js: Resize, Print, Combine
  * - colour-dialogs.js: Colour Picker, Shape Fill Picker
  * - ssce-dialogs.js: Front Matter, View Snapshots
  * - tool-dialogs.js: Steps Reset, Symbol Picker
@@ -35,7 +35,7 @@ export { showSaveOptionsDialog } from "./file-dialogs.js";
 import { initFileDialogs } from "./file-dialogs.js";
 
 // Image operation dialogs
-export { showResizeDialog, showPrintDialog, showPastePositionDialog, showCombineDialog } from "./image-dialogs.js";
+export { showResizeDialog, showPrintDialog, showCombineDialog } from "./image-dialogs.js";
 import { initImageDialogs } from "./image-dialogs.js";
 
 // Colour picker dialogs

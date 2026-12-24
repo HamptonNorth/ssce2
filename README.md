@@ -62,7 +62,7 @@ Each tool displays a slide-down settings panel with tool-specific options:
 
 ### Image Operations
 - **Native file dialogs** - OS-native open/save dialogs
-- **Combine images** - Paste or drop a second image and position it
+- **Combine images** - Paste or capture more images into the open one and drag them into place. The canvas grows to fit.
 - **Canvas resize** - Expand or shrink via drag handles (8 handles: corners + edges) or anchor point dialog
 - **Undo/Redo** - Full history via layer system
 - **Drag and drop** - Drop images directly onto the canvas
@@ -101,7 +101,7 @@ bun run install:app
 
 This puts SSCE2 in the application menu and in "Open With" for images, and makes it the default for `.ssce` files. Your default image viewer stays the same. `bun run uninstall:app` removes it and keeps your settings and drawings.
 
-**Capture Area** and **Capture Window** open part of the screen in SSCE2. **Add Area to Image** and **Add Window to Image** combine another capture with the image that is open. They are all under File > Capture, and in the menu you get by right-clicking SSCE2 in the application menu. To give them keys on KDE, open System Settings > Keyboard > Shortcuts, add the application SSCE2, and set a shortcut for each. KDE needs Spectacle for this. Other desktops use their own screenshot screen.
+**Capture Area** and **Capture Window** open part of the screen in SSCE2. **Add Area to Image** and **Add Window to Image** put another capture below the image that is open, ready to drag into place. They are all under File > Capture, and in the menu you get by right-clicking SSCE2 in the application menu. To give them keys on KDE, open System Settings > Keyboard > Shortcuts, add the application SSCE2, and set a shortcut for each, or one for "Choose What to Capture", which shows a menu of them. KDE needs Spectacle for this. Other desktops use their own screenshot screen.
 
 ## Configuration
 

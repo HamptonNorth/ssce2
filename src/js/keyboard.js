@@ -16,7 +16,7 @@ import { showToast } from "./utils/toast.js";
  * @param {Object} handlers - Object containing all handler functions
  */
 export function initKeyboardShortcuts(handlers) {
-  const { newCanvas, openFile, handleSave, handleSaveAs, handlePrint, handleExportPng, handleBulkExport, handleUndo, handleRedo, handleCopyToClipboard, handlePasteFromClipboard, showPastePositionDialog, setActiveTool, loadImageFile, handleSnapshot } = handlers;
+  const { newCanvas, openFile, handleSave, handleSaveAs, handlePrint, handleExportPng, handleBulkExport, handleUndo, handleRedo, handleCopyToClipboard, handlePasteFromClipboard, addImage, setActiveTool, loadImageFile, handleSnapshot } = handlers;
 
   document.addEventListener("keydown", (e) => {
     // Check for modifier keys
@@ -113,6 +113,11 @@ export function initKeyboardShortcuts(handlers) {
         modules.selectTool.moveSelectedLayer(dx, dy);
       }
 
+      if ((e.key === "Delete" || e.key === "Backspace") && state.currentTool === "select" && !document.querySelector("dialog[open]")) {
+        e.preventDefault();
+        modules.selectTool.deleteSelectedLayer();
+      }
+
       // Tool shortcuts (only when no modifier keys held)
       if (!ctrl && !e.altKey) {
         if (e.key === "v" || e.key === "V") setActiveTool("select");
@@ -145,7 +150,7 @@ export function initKeyboardShortcuts(handlers) {
     const item = [...(e.clipboardData?.items || [])].find((i) => i.type.startsWith("image/"));
     if (item) {
       const file = new File([item.getAsFile()], "pasted-image.png", { type: item.type });
-      handlePastedImage(file, loadImageFile, showPastePositionDialog);
+      handlePastedImage(file, loadImageFile, addImage);
       return;
     }
 

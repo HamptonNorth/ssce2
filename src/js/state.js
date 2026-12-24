@@ -19,10 +19,6 @@ export const state = {
   eyedropperActive: false, // Track if eyedropper mode is active
   saveToDefault: false, // Save to default directory instead of original location
   customSaveDirectory: null, // Custom save directory (overrides .env default)
-  pendingPasteImage: null, // Image waiting to be positioned and pasted
-  pasteMethod: "manual", // Current paste method: manual, relative, click
-  pasteClickPosition: null, // Position selected via right-click
-  pasteClickListenerActive: false, // Track if waiting for click position
   zoomMode: "100%", // Zoom mode: "100%" or "fit"
   zoomScale: 1.0, // Current zoom scale (1.0 = 100%)
   canZoom: false, // Whether zoom toggle is available (image larger than viewport)
