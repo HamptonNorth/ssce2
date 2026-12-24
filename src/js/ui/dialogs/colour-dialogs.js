@@ -10,8 +10,9 @@
  * - showShapeFillPickerDialog() - Show the shape fill colour picker dialog
  */
 
-import { state, modules, persistState } from "../../state.js";
+import { state, persistState } from "../../state.js";
 import { showToast } from "../../utils/toast.js";
+import { EYEDROPPER_TITLE, pickColour } from "../../utils/eyedropper.js";
 import { initColourPalette, selectColour } from "../colour-palette.js";
 import { getPaletteColours } from "../../utils/colours.js";
 
@@ -43,7 +44,7 @@ export function initColourDialogs() {
   });
 
   // Eyedropper button
-  document.getElementById("eyedropper-btn").addEventListener("click", activateEyedropper);
+  addEyedropper("eyedropper-btn", colourPickerDialog, colourPickerInput, colourHexInput);
 
   colourPickerDialog.addEventListener("submit", handleColourPickerSubmit);
 
@@ -72,11 +73,24 @@ export function initColourDialogs() {
   });
 
   // Eyedropper button for shape fill
-  document.getElementById("shape-fill-eyedropper-btn").addEventListener("click", () => {
-    activateShapeFillEyedropper();
-  });
+  addEyedropper("shape-fill-eyedropper-btn", shapeFillPickerDialog, shapeFillPickerInput, shapeFillHexInput);
 
   shapeFillPickerDialog.addEventListener("submit", handleShapeFillPickerSubmit);
+}
+
+/** Make a dialog's eyedropper button put the picked colour in the dialog, which steps aside meanwhile */
+function addEyedropper(id, dialog, colourInput, hexInput) {
+  const button = document.getElementById(id);
+  button.title = EYEDROPPER_TITLE;
+  button.addEventListener("click", async (e) => {
+    dialog.close();
+    const colour = await pickColour(e);
+    if (colour) {
+      colourInput.value = colour;
+      hexInput.value = colour;
+    }
+    dialog.showModal();
+  });
 }
 
 // ============================================================================
@@ -267,149 +281,4 @@ function updateShapeFillIndicator(colour) {
     indicator.style.background = colour;
     indicator.style.backgroundImage = "none";
   }
-}
-
-// ============================================================================
-// Eyedropper Functionality
-// ============================================================================
-
-/**
- * Activate eyedropper mode for main colour picker
- * Allows user to sample a colour from the canvas
- */
-function activateEyedropper() {
-  // Close the color picker dialog
-  document.getElementById("dialog-colour-picker").close();
-
-  // Set eyedropper mode
-  state.eyedropperActive = true;
-
-  // Change canvas cursor to crosshair
-  const canvas = document.getElementById("main-canvas");
-  canvas.style.cursor = "crosshair";
-
-  // Add one-time click event listener
-  canvas.addEventListener("click", handleEyedropperClick, { once: true });
-
-  // Add escape key to cancel
-  const escapeHandler = (e) => {
-    if (e.key === "Escape") {
-      deactivateEyedropper();
-      document.removeEventListener("keydown", escapeHandler);
-    }
-  };
-  document.addEventListener("keydown", escapeHandler);
-}
-
-/**
- * Deactivate eyedropper mode and restore cursor
- */
-function deactivateEyedropper() {
-  state.eyedropperActive = false;
-  const canvas = document.getElementById("main-canvas");
-  canvas.style.cursor = "";
-}
-
-/**
- * Handle eyedropper click on canvas for main colour picker
- * @param {MouseEvent} e - The click event
- */
-function handleEyedropperClick(e) {
-  const pos = modules.canvasManager.getMousePos(e);
-
-  // Get pixel color from canvas
-  const ctx = modules.canvasManager.getCanvas().getContext("2d");
-  const imageData = ctx.getImageData(pos.x, pos.y, 1, 1);
-  const pixel = imageData.data;
-
-  // Convert RGB to hex
-  const r = pixel[0];
-  const g = pixel[1];
-  const b = pixel[2];
-  const hex =
-    "#" +
-    [r, g, b]
-      .map((x) => x.toString(16).padStart(2, "0"))
-      .join("")
-      .toUpperCase();
-
-  // Save as last custom colour and persist to localStorage
-  state.lastCustomColour = hex;
-  persistState("lastCustomColour", hex);
-
-  // Refresh palette to show the new custom color
-  initColourPalette(showColourPickerDialog);
-
-  // Set the color
-  selectColour(hex);
-
-  // Deactivate eyedropper
-  deactivateEyedropper();
-
-  // Reopen color picker dialog with the picked color
-  showColourPickerDialog();
-}
-
-/**
- * Activate eyedropper mode for shape fill colour picker
- */
-function activateShapeFillEyedropper() {
-  // Close the shape fill picker dialog
-  document.getElementById("dialog-shape-fill-picker").close();
-
-  // Set eyedropper mode
-  state.eyedropperActive = true;
-
-  // Change canvas cursor to crosshair
-  const canvas = document.getElementById("main-canvas");
-  canvas.style.cursor = "crosshair";
-
-  // Add one-time click event listener
-  canvas.addEventListener("click", handleShapeFillEyedropperClick, { once: true });
-
-  // Add escape key to cancel
-  const escapeHandler = (e) => {
-    if (e.key === "Escape") {
-      deactivateEyedropper();
-      document.removeEventListener("keydown", escapeHandler);
-    }
-  };
-  document.addEventListener("keydown", escapeHandler);
-}
-
-/**
- * Handle eyedropper click on canvas for shape fill colour
- * @param {MouseEvent} e - The click event
- */
-function handleShapeFillEyedropperClick(e) {
-  const pos = modules.canvasManager.getMousePos(e);
-
-  // Get pixel color from canvas
-  const ctx = modules.canvasManager.getCanvas().getContext("2d");
-  const imageData = ctx.getImageData(pos.x, pos.y, 1, 1);
-  const data = imageData.data;
-
-  // Convert RGB to hex
-  const r = data[0].toString(16).padStart(2, "0");
-  const g = data[1].toString(16).padStart(2, "0");
-  const b = data[2].toString(16).padStart(2, "0");
-  const hex = `#${r}${g}${b}`.toUpperCase();
-
-  // Set the shape fill color
-  state.shapeFillColour = hex;
-  persistState("shapeFillColour", hex);
-  updateShapeFillIndicator(hex);
-
-  // Save as last custom colour
-  state.lastCustomColour = hex;
-  persistState("lastCustomColour", hex);
-
-  // Deactivate eyedropper
-  deactivateEyedropper();
-
-  // Show toast
-  showToast(`Fill colour picked: ${hex}`, "success");
-
-  // Reopen shape fill picker dialog
-  showShapeFillPickerDialog();
 }

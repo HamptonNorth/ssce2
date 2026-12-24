@@ -93,6 +93,12 @@ export function getLayerBounds(layer, ctx) {
   };
 }
 
+/** Whether this is the fill behind everything, made by the Fill tool. It is always the bottom layer. */
+export const isBackground = (layer) => !!layer?.data.background;
+
+/** How many layers at the bottom can't be selected or moved: the first image, and any fill behind it */
+export const countFixedLayers = (layers) => (isBackground(layers[0]) && layers[0].data.hasBase ? 2 : 1);
+
 /**
  * Combine multiple bounding boxes into one
  * @param {Array} boundsList - Array of bounds objects
@@ -134,10 +140,8 @@ export function getAlignmentCandidates(layers, excludeIndices, ctx, canvasWidth,
 
   const excludeSet = new Set(excludeIndices);
 
-  for (let i = 0; i < layers.length; i++) {
+  for (let i = countFixedLayers(layers); i < layers.length; i++) {
     if (excludeSet.has(i)) continue;
-    // Skip base image layer (index 0)
-    if (i === 0) continue;
 
     const bounds = getLayerBounds(layers[i], ctx);
     if (!bounds) continue;

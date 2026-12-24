@@ -7,7 +7,7 @@
 import { state } from "../state.js";
 import { DragHandleSet, HandleType } from "../utils/drag-handles.js";
 import { getTextSize, getTextLineHeight, getSmartGuidesConfig } from "../utils/config.js";
-import { getLayerBounds, getCombinedBounds, getAlignmentCandidates, detectAlignments, renderGuides } from "../utils/smart-guides.js";
+import { countFixedLayers, getLayerBounds, getCombinedBounds, getAlignmentCandidates, detectAlignments, renderGuides } from "../utils/smart-guides.js";
 
 export class SelectTool {
   constructor(canvasManager, layerManager) {
@@ -182,11 +182,9 @@ export class SelectTool {
     // Find layer at click position (check from top to bottom)
     let foundLayerIndex = null;
 
-    for (let i = layers.length - 1; i >= 0; i--) {
+    // Not the base image layer
+    for (let i = layers.length - 1; i >= countFixedLayers(layers); i--) {
       const layer = layers[i];
-
-      // Skip the base image layer (layer 0)
-      if (i === 0) continue;
 
       if (this.isPointInLayer(x, y, layer)) {
         foundLayerIndex = i;
@@ -892,7 +890,8 @@ export class SelectTool {
    * Redraw the selection after undo or redo, leaving out layers that no longer exist
    */
   refreshSelection() {
-    this.selectedLayerIndices = this.selectedLayerIndices.filter((i) => i < this.layerManager.layers.length);
+    const { layers } = this.layerManager;
+    this.selectedLayerIndices = this.selectedLayerIndices.filter((i) => i >= countFixedLayers(layers) && i < layers.length);
     if (this.isActive) this.renderSelection();
   }
 

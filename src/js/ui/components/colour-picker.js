@@ -4,7 +4,7 @@
  * Creates a colour picker with:
  * - Palette swatches (configurable, 6 colours in 2 rows of 3)
  * - Custom colour button (rainbow gradient) - opens hex input + named colours
- * - Eyedropper button (uses EyeDropper API for screen-wide picking)
+ * - Eyedropper button (picks from anywhere on the screen)
  * - Last custom colour memory
  * - Transparency option (optional)
  *
@@ -14,6 +14,8 @@
  *
  * Designed for use in property cards and other UI contexts.
  */
+
+import { EYEDROPPER_TITLE, pickColour } from "../../utils/eyedropper.js";
 
 // CSS Named Colours - complete set from MDN
 const CSS_NAMED_COLOURS = [
@@ -161,30 +163,6 @@ const CSS_NAMED_COLOURS = [
 ];
 
 /**
- * Check if EyeDropper API is available and functional at runtime
- * The EyeDropper API is available in Chrome 95+, Edge 95+, Opera 81+
- * Not available in Firefox, Safari, or Linux (Chromium limitation)
- *
- * Uses Google's recommended detection pattern:
- * https://developer.chrome.com/docs/capabilities/web-apis/eyedropper
- * @returns {{supported: boolean, reason: string|null}}
- */
-function checkEyeDropperSupport() {
-  // Check if API exists
-  if (!("EyeDropper" in window)) {
-    return { supported: false, reason: "browser" };
-  }
-
-  // EyeDropper API exists but doesn't work on Linux (Chromium bug #1348921)
-  const isLinux = navigator.platform.toLowerCase().includes("linux");
-  if (isLinux) {
-    return { supported: false, reason: "linux" };
-  }
-
-  return { supported: true, reason: null };
-}
-
-/**
  * Create a colour picker component
  * @param {Object} options Configuration options
  * @param {string[]} options.palette - Array of hex colours for swatches (6 colours)
@@ -294,7 +272,7 @@ export function createColourPicker(options = {}) {
           <button type="button"
                   class="colour-swatch colour-eyedropper w-6 h-6 rounded-sm border-2 border-gray-600 hover:border-gray-400 transition-colors flex items-center justify-center bg-gray-700"
                   data-action="eyedropper"
-                  title="Eyedropper - pick colour from screen">
+                  title="${EYEDROPPER_TITLE}">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                     d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01" />
@@ -359,7 +337,7 @@ export function createColourPicker(options = {}) {
    * Update visual selection state
    */
   function updateSelection() {
-    swatches.forEach((swatch) => {
+    container.querySelectorAll(".colour-swatch[data-colour]").forEach((swatch) => {
       const isSelected = swatch.dataset.colour?.toUpperCase() === currentColour?.toUpperCase();
       swatch.classList.toggle("ring-2", isSelected);
       swatch.classList.toggle("ring-white", isSelected);
@@ -410,75 +388,20 @@ export function createColourPicker(options = {}) {
   }
 
   /**
-   * Handle eyedropper - uses EyeDropper API for screen-wide picking
-   * Falls back to canvas-only picking with warning toast if API unavailable
+   * Handle eyedropper
    */
-  async function handleEyedropperClick() {
-    // Check if EyeDropper API is supported at runtime
-    const support = checkEyeDropperSupport();
-    if (!support.supported) {
-      // Fall back to canvas-based eyedropper with appropriate warning
-      import("../../utils/toast.js").then((toast) => {
-        const message = support.reason === "linux" ? "Screen-wide eyedropper not available on Linux. Picking from canvas only." : "Screen-wide eyedropper not supported. Picking from canvas only.";
-        toast.showToast(message, "warning");
-      });
-      startCanvasEyedropper();
-      return;
+  async function handleEyedropperClick(e) {
+    const colour = await pickColour(e);
+    if (!colour) return;
+
+    // Save as last custom colour
+    if (storageKey) {
+      localStorage.setItem(storageKey, colour);
+      lastCustomColour = colour;
+      updateLastCustomSwatch();
     }
 
-    // Use native EyeDropper API for screen-wide colour picking
-    try {
-      const eyeDropper = new EyeDropper();
-      const result = await eyeDropper.open();
-      const colour = result.sRGBHex.toUpperCase();
-
-      // Save as last custom colour
-      if (storageKey) {
-        localStorage.setItem(storageKey, colour);
-        lastCustomColour = colour;
-        updateLastCustomSwatch();
-      }
-
-      setColour(colour);
-    } catch (err) {
-      // User cancelled (pressed Escape) or error - this is normal, don't show error
-      if (err.name !== "AbortError") {
-        console.log("Eyedropper error:", err);
-      }
-    }
-  }
-
-  /**
-   * Start canvas-only eyedropper (fallback for browsers without EyeDropper API)
-   */
-  function startCanvasEyedropper() {
-    const canvas = document.getElementById("main-canvas");
-    if (!canvas) return;
-
-    canvas.style.cursor = "crosshair";
-
-    function pickColour(e) {
-      const ctx = canvas.getContext("2d");
-      const rect = canvas.getBoundingClientRect();
-      const x = e.clientX - rect.left;
-      const y = e.clientY - rect.top;
-
-      const pixel = ctx.getImageData(x, y, 1, 1).data;
-      const colour = `#${pixel[0].toString(16).padStart(2, "0")}${pixel[1].toString(16).padStart(2, "0")}${pixel[2].toString(16).padStart(2, "0")}`.toUpperCase();
-
-      // Save as last custom colour
-      if (storageKey) {
-        localStorage.setItem(storageKey, colour);
-        lastCustomColour = colour;
-        updateLastCustomSwatch();
-      }
-
-      setColour(colour);
-      canvas.style.cursor = "";
-      canvas.removeEventListener("click", pickColour);
-    }
-
-    canvas.addEventListener("click", pickColour, { once: true });
+    setColour(colour);
   }
 
   /**
@@ -487,7 +410,7 @@ export function createColourPicker(options = {}) {
   function updateLastCustomSwatch() {
     let lastSwatch = container.querySelector(".colour-last-custom");
     const row2 = container.querySelector(".colour-picker-grid > div:last-child");
-    const gap = row2?.querySelector(".w-2");
+    const gap = row2?.querySelector(".w-1");
 
     if (lastCustomColour) {
       if (!lastSwatch && row2 && gap) {

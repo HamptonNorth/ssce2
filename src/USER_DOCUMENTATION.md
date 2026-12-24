@@ -182,6 +182,7 @@ When you select a drawing tool, a settings panel slides down showing options for
 | Symbols | Symbol picker, size |
 | Rectangle | Border colour, fill colour, line style, border width, corner style |
 | Highlight | Colour |
+| Fill | Colour, what to fill |
 
 ---
 
@@ -296,7 +297,19 @@ Merge two images together side-by-side or stacked. The canvas grows to hold both
 3. Choose position: Above, Below, Left, or Right
 4. Fine-tune with the arrow keys (Shift for 10px), then press Enter to confirm or Escape to cancel
 
-### Fade Edges Tool (F)
+### Fill Tool (F)
+
+Fill the transparent (checkerboard) parts of your image with a colour.
+
+**How to Use:**
+1. Choose a colour
+2. Click the image. Everything transparent is filled, however many gaps there are.
+
+The fill lies behind all your images. You can still move them, and if the canvas grows, the new space is filled too. Click again with another colour to change it, or click **Remove Fill**.
+
+To fill only part of the image, choose **One Area** first. Click a gap to preview the largest rectangle that fits there, then press Enter to fill it, or Escape to cancel.
+
+### Fade Edges Tool
 
 Fade edges to transparent for seamless embedding in documents.
 
@@ -560,7 +573,7 @@ On macOS, use Cmd instead of Ctrl for the file and editing shortcuts.
 | Y | Symbols |
 | H | Highlight |
 | C | Combine |
-| F | Fade Edges |
+| F | Fill |
 | Escape | Deselect tool |
 
 ### Editing
@@ -603,12 +616,13 @@ If you've added an arrow and text label together:
 2. Right-click > Flatten Selected
 3. Now they move as one unit
 
-### 3. Match Colours from Your Image
+### 3. Match Any Colour on Your Screen
 
-1. Click the colour palette
-2. Click the rainbow swatch to open the colour picker
-3. Click "Pick from Image"
-4. Click any pixel in your image to sample its colour
+1. Choose a tool that has colours, such as Arrow or Fill
+2. Click the eyedropper, the last button in the row of colours
+3. Click the colour you want, in your image or anywhere else on the screen. Press Escape to cancel.
+
+If SSCE2 covers the colour you want, hold Shift when you click the eyedropper. SSCE2 then minimises until you have picked (KDE only).
 
 ### 4. Quick Layer Reordering
 

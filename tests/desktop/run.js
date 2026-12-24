@@ -9,7 +9,7 @@ import { findBrowser, windowId } from "../../server/window.js";
 import { connectInput } from "./input.js";
 
 const ROOT = join(import.meta.dir, "../..");
-const PARTS = ["window", "maximised", "dialogs", "captureArea", "captureWindow"]; // Independent, so they run at the same time
+const PARTS = ["window", "maximised", "dialogs", "captureArea", "captureWindow", "colour"]; // Independent, so they run at the same time
 
 async function until(what, fn, ms = 10000) {
   for (const end = Date.now() + ms; Date.now() < end; await Bun.sleep(100)) {
@@ -217,6 +217,48 @@ const parts = {
     check("closing the window ends SSCE2", (await Promise.race([app.exited, Bun.sleep(8000)])) === 0);
     await until("the file dialog to close", async () => !(await windows()).some((w) => w.id === "org.kde.kdialog"));
     check("and closes an open file dialog", true);
+  },
+
+  async colour() {
+    const { press, drag } = await connectInput(join(XDG_RUNTIME_DIR, "wayland-test"));
+    const app = launch(join(ROOT, "icons/128x128.png"));
+    const { page } = await openPage();
+    await title(page, "128x128.png");
+    const id = windowId(findBrowser());
+    // The desktop behind the window is one colour, so an exact answer can be expected from the page
+    await page.evaluate(() => {
+      const box = document.createElement("div");
+      box.style.cssText = "position:fixed;inset:0;z-index:9999;background:#12ab34";
+      document.body.append(box);
+    });
+    const pick = (hide) => page.evaluate((hide) => {
+      window.picked = undefined;
+      import("/js/utils/eyedropper.js").then((m) => m.pickColour({ shiftKey: hide })).then((c) => (window.picked = c));
+    }, hide);
+    const picked = () => until("the colour", async () => { const c = await page.evaluate(() => (window.picked === undefined ? "" : JSON.stringify(window.picked))); return c && { c: JSON.parse(c) }; });
+
+    await pick(false);
+    await Bun.sleep(1000); // KWin shows nothing to wait for
+    await drag([800, 500], [800, 500]);
+    let { c } = await picked();
+    check("picks a colour from the screen exactly", c === "#12AB34", c);
+
+    await pick(false);
+    await Bun.sleep(1000);
+    await press("esc");
+    ({ c } = await picked());
+    check("Escape cancels", c === null, c);
+
+    await pick(true);
+    await until("SSCE2 to get out of the way", async () => (await windows()).find((w) => w.id === id).minimized);
+    await Bun.sleep(1200);
+    await drag([800, 500], [800, 500]);
+    ({ c } = await picked());
+    check("with Shift, picks from behind SSCE2", /^#[0-9A-F]{6}$/.test(c) && c !== "#12AB34", c);
+    await until("SSCE2 to come back", async () => { const w = (await windows()).find((w) => w.id === id); return !w.minimized && w.active; });
+    check("which comes back", true);
+    app.kill();
+    await app.exited;
   },
 
   async captureArea() {

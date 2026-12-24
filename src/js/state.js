@@ -16,7 +16,6 @@ export const state = {
   textSize: "md", // Text size: xs, sm, md, lg (also used for shape border width)
   filename: null, // Current filename
   hasUnsavedChanges: false, // Track if changes need saving
-  eyedropperActive: false, // Track if eyedropper mode is active
   saveToDefault: false, // Save to default directory instead of original location
   customSaveDirectory: null, // Custom save directory (overrides .env default)
   zoomMode: "100%", // Zoom mode: "100%" or "fit"

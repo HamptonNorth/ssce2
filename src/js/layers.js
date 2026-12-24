@@ -1,5 +1,5 @@
 import { getDefaultCanvasSize } from "./utils/config.js";
-import { getCombinedBounds, getLayerBounds } from "./utils/smart-guides.js";
+import { countFixedLayers, getCombinedBounds, getLayerBounds, isBackground } from "./utils/smart-guides.js";
 
 /**
  * SSCE - Layer Manager
@@ -364,8 +364,8 @@ export class LayerManager {
    * @returns {boolean} True if layer was removed, false otherwise
    */
   removeLayerByIndex(index) {
-    // Don't allow removing the base image layer (index 0)
-    if (index <= 0 || index >= this.layers.length) {
+    // Don't allow removing the base image layer
+    if (index < countFixedLayers(this.layers) || index >= this.layers.length) {
       return false;
     }
 
@@ -387,7 +387,7 @@ export class LayerManager {
    */
   removeLayersByIndices(indices) {
     // Filter out invalid indices (base layer, out of bounds)
-    const validIndices = indices.filter((idx) => idx > 0 && idx < this.layers.length);
+    const validIndices = indices.filter((idx) => idx >= countFixedLayers(this.layers) && idx < this.layers.length);
 
     if (validIndices.length === 0) {
       return false;
@@ -411,7 +411,7 @@ export class LayerManager {
 
   /**
    * Replace everything with the layers of a saved file. The file has no undo history, so
-   * build one from the layers: each undo removes the top layer, down to the first.
+   * build one from the layers: each undo removes the top layer, down to the first image.
    * @param {Array} layers
    * @param {{width: number, height: number}} canvasSize
    */
@@ -419,8 +419,9 @@ export class LayerManager {
     this.canvasManager.setSize(canvasSize.width, canvasSize.height);
     this.layers = layers;
     this.nextId = Math.max(...layers.map((l) => l.id), 0) + 1;
-    this.undoStack = layers.slice(1).map((_, i) => ({
-      layers: layers.slice(0, i + 1),
+    const fixed = countFixedLayers(layers);
+    this.undoStack = layers.slice(fixed).map((_, i) => ({
+      layers: layers.slice(0, i + fixed),
       canvasWidth: canvasSize.width,
       canvasHeight: canvasSize.height,
     }));
@@ -541,7 +542,7 @@ export class LayerManager {
     const own = this.canvasManager.ownArea || { left: 0, top: 0, right: width, bottom: height };
     const areas = [own];
 
-    for (let i = 1; i < this.layers.length; i++) {
+    for (let i = countFixedLayers(this.layers); i < this.layers.length; i++) {
       const bounds = getLayerBounds(this.layers[i], this.canvasManager.ctx);
       if (!bounds) continue;
       if (indices.includes(i)) {
@@ -568,7 +569,43 @@ export class LayerManager {
     if (left !== 0 || top !== 0) this.offsetAllLayers(-left, -top);
     if (newWidth !== width || newHeight !== height) this.canvasManager.setSize(newWidth, newHeight);
     this.canvasManager.ownArea = { left: own.left - left, top: own.top - top, right: own.right - left, bottom: own.bottom - top };
+    this.stretchBackground();
     this.canvasManager.render();
+  }
+
+  /**
+   * Fill everything transparent, with a layer behind all others. It also shows through images
+   * that are partly transparent, and grows with the canvas.
+   * @param {string|null} colour - Hex colour, or null to remove the fill
+   */
+  setBackground(colour) {
+    this.saveUndoState();
+    const old = isBackground(this.layers[0]) ? this.layers[0] : null;
+    const layers = old ? this.layers.slice(1) : this.layers;
+    const { width, height } = this.canvasManager.getSize();
+    const layer = {
+      type: "shape", // So that older versions can show it too
+      id: this.generateId(),
+      data: {
+        x: 0, y: 0, width, height, fillColour: colour, borderColour: colour, borderWidth: 0, lineStyle: "solid", cornerStyle: "square",
+        background: true,
+        hasBase: old ? old.data.hasBase : layers.length > 0,
+      },
+    };
+    this.layers = colour ? [layer, ...layers] : layers;
+    this.canvasManager.render();
+  }
+
+  hasBackground() {
+    return isBackground(this.layers[0]);
+  }
+
+  /** Make the fill cover the whole canvas again, after a change of size */
+  stretchBackground() {
+    if (!this.hasBackground()) return;
+    const [{ data, ...layer }, ...others] = this.layers; // A copy, because the undo history holds the original
+    const { width, height } = this.canvasManager.getSize();
+    this.layers = [{ ...layer, data: { ...data, x: 0, y: 0, width, height } }, ...others];
   }
 
   /**
@@ -577,8 +614,8 @@ export class LayerManager {
    * @returns {boolean} True if layer was moved, false otherwise
    */
   moveLayerToFront(layerIndex) {
-    // Don't allow moving the base image layer (index 0)
-    if (layerIndex <= 0 || layerIndex >= this.layers.length) {
+    // Don't allow moving the base image layer
+    if (layerIndex < countFixedLayers(this.layers) || layerIndex >= this.layers.length) {
       return false;
     }
 
@@ -605,8 +642,8 @@ export class LayerManager {
    * @returns {boolean} True if layer was moved, false otherwise
    */
   moveLayerForward(layerIndex) {
-    // Don't allow moving the base image layer (index 0)
-    if (layerIndex <= 0 || layerIndex >= this.layers.length) {
+    // Don't allow moving the base image layer
+    if (layerIndex < countFixedLayers(this.layers) || layerIndex >= this.layers.length) {
       return false;
     }
 
@@ -634,9 +671,8 @@ export class LayerManager {
    * @returns {boolean} True if layer was moved, false otherwise
    */
   moveLayerBackward(layerIndex) {
-    // Don't allow moving the base image layer (index 0)
-    // Also can't move a layer backward from position 1 (would hit base layer)
-    if (layerIndex <= 1 || layerIndex >= this.layers.length) {
+    // Don't allow moving the base image layer, nor anything behind it
+    if (layerIndex <= countFixedLayers(this.layers) || layerIndex >= this.layers.length) {
       return false;
     }
 
@@ -659,21 +695,17 @@ export class LayerManager {
    * @returns {boolean} True if layer was moved, false otherwise
    */
   moveLayerToBack(layerIndex) {
-    // Don't allow moving the base image layer (index 0)
-    if (layerIndex <= 1 || layerIndex >= this.layers.length) {
-      return false;
-    }
-
-    // Already at position 1 (just above base layer)?
-    if (layerIndex === 1) {
+    // Don't allow moving the base image layer, or the one just above it, which is at the back already
+    const back = countFixedLayers(this.layers);
+    if (layerIndex <= back || layerIndex >= this.layers.length) {
       return false;
     }
 
     this.saveUndoState();
 
-    // Move layer to position 1 (just after base image)
+    // Move layer to just after the base image
     const layer = this.layers.splice(layerIndex, 1)[0];
-    this.layers.splice(1, 0, layer);
+    this.layers.splice(back, 0, layer);
 
     // Re-render
     this.canvasManager.render();

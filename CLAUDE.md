@@ -44,7 +44,7 @@ server/              Backend
   commands.js        Collects every command the frontend can call
   window.js          Finds the browser; opens, closes and raises the window
   instance.js        Hands a second launch over to the running copy
-  capture.js         Screen capture
+  capture.js         Screen capture, and picking a colour from the screen
   dialogs.js         kdialog and zenity; PowerShell on Windows, osascript on macOS
   files.js config.js autosave.js library.js bulk-export.js system.js
   paths.js           Where settings and cache live
@@ -81,6 +81,8 @@ tests/unit, tests/e2e, tests/desktop
 - **Releases**: pushing a `v*` tag runs `release.yml`, which makes a draft release. Packages are not signed: that needs a paid Apple developer account and a Windows certificate.
 - **Screen capture** (`capture.js`, Linux only): the desktop shows its own selector, because on Wayland an app can't. Spectacle on KDE, where `--windowundercursor` waits for a click on a window. Elsewhere the desktop portal, asked through `gjs`, which GNOME always has. File > Capture and `ssce2 --capture=area|window` both use it. A capture replaces the open image, or with `--add` goes below it as a new layer. `--capture=menu` asks which, for a single shortcut key. The `.desktop` file offers the latter as actions, so KDE can assign shortcuts. Never run on a real GNOME desktop yet, only against a stand-in for its portal.
 - **Added images** (pasted, or captured with `--add`): `addImage` in `app.js` puts them below the rest, selected, without a question. Only the Combine tool asks for a position. `LayerManager.fitCanvas()` resizes the canvas when images are added, moved or deleted. `canvasManager.ownArea` is the part that was not added to make room, so that the room goes away again when nothing is in it.
+- **Fill**: one click fills everything transparent, with a `shape` layer at the bottom that has `background: true`. `LayerManager.stretchBackground()` keeps it the size of the canvas. The first image is then layer 1, so never assume it is layer 0: use `countFixedLayers()`.
+- **Eyedropper** (`utils/eyedropper.js`): Chromium's `EyeDropper` doesn't work on Linux, so there the server asks KWin's colour picker, or the portal's `PickColor` through `gjs`. If that fails, the user picks from the canvas.
 - **Selection**: drawn on `#selection-canvas`, which lies over the image. Never draw it on the main canvas, because copy, save and export read that.
 - **Clipboard**: browser APIs. Ctrl+V reads the paste event, which needs no permission prompt; the menu item uses `navigator.clipboard.read()`, which prompts once.
 - **Build**: `bun compile --trim`, with `--no-aot` as the fallback. `bun compile` is experimental and only builds for the platform it runs on.

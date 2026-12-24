@@ -38,11 +38,7 @@ export class BordersTool {
 
   activate() {
     // Store original size for cancel/restore
-    const baseLayer = this.layerManager.layers[0];
-    this.originalSize = {
-      width: baseLayer.data.width,
-      height: baseLayer.data.height,
-    };
+    this.originalSize = this.canvasManager.getSize();
 
     // Load defaults from config, but prefer last used colour from localStorage
     if (state.config) {

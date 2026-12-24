@@ -1,14 +1,16 @@
 /**
  * SSCE - Fill Tool
  *
- * Fills the largest contiguous transparent rectangle at the click point
- * with the current colour. Uses a preview-then-confirm workflow:
+ * Fills transparent areas with the current colour. Normally a click fills all of them, with a
+ * layer behind everything. Set to "area", it fills only the largest transparent rectangle at
+ * the click point, with a preview first:
  * - Click to detect and preview the rectangle
  * - Ctrl+click or Enter to confirm the fill
  * - Escape or click elsewhere to cancel preview
  */
 
 import { findTransparentRect } from "../utils/rect-detect.js";
+import { getToolConfig } from "../utils/config.js";
 import { showToast } from "../utils/toast.js";
 
 export class FillTool {
@@ -53,6 +55,13 @@ export class FillTool {
   handleMouseDown(e) {
     if (!this.isActive) return;
     if (e.button !== 0) return; // Left click only
+
+    if (getToolConfig("fill", "mode") !== "area") {
+      this.previewRect = null;
+      this.layerManager.setBackground(this.getColour());
+      this.onLayerChange?.();
+      return;
+    }
 
     const pos = this.canvasManager.getMousePos(e);
     const x = Math.floor(pos.x);
@@ -108,6 +117,7 @@ export class FillTool {
     // Add a filled shape layer (no border, solid fill)
     this.layerManager.addLayer({
       type: "shape",
+      id: this.layerManager.generateId(),
       data: {
         x: rect.x,
         y: rect.y,
@@ -127,6 +137,20 @@ export class FillTool {
     if (this.onLayerChange) {
       this.onLayerChange();
     }
+  }
+
+  /** Remove the fill behind everything */
+  removeBackground() {
+    if (!this.layerManager.hasBackground()) return showToast("There is no fill to remove", "info");
+    this.layerManager.setBackground(null);
+    this.onLayerChange?.();
+  }
+
+  /** Forget the preview, for example when the mode changes */
+  cancelPreview() {
+    if (!this.previewRect) return;
+    this.previewRect = null;
+    this.canvasManager.render();
   }
 
   /**

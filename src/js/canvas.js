@@ -135,6 +135,10 @@ export class CanvasManager {
     // If layer manager exists, update layer positions
     if (this.layerManager) {
       this.layerManager.offsetAllLayers(offsetX, offsetY);
+      if (this.layerManager.hasBackground()) {
+        this.layerManager.stretchBackground();
+        this.render();
+      }
     }
   }
 

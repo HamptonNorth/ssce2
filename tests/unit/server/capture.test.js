@@ -2,7 +2,7 @@
 import { afterAll, expect, test as anyTest } from "bun:test";
 import { existsSync, mkdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { capture } from "../../../server/capture.js";
+import { capture, pickColour } from "../../../server/capture.js";
 import { cacheDir } from "../../../server/paths.js";
 import { sandbox } from "./helpers.js";
 
@@ -50,4 +50,24 @@ test("the desktop's own service elsewhere", async () => {
   desktop("ubuntu:GNOME", {});
   await expect(capture("area")).rejects.toThrow("install Spectacle (KDE) or gjs");
   await expect(capture("toString")).rejects.toThrow("not \"toString\"");
+});
+
+test("a colour from the screen", async () => {
+  const log = join(dir, "asked");
+  desktop("KDE", { busctl: `echo "$@" > "${log}"; echo "(u) 4279413556"` }); // 0xFF12AB34
+  expect(await pickColour()).toBe("#12AB34");
+  expect(readFileSync(log, "utf8")).toEndWith("org.kde.kwin.ColorPicker pick\n");
+  desktop("KDE", { busctl: "echo '(u) 4278190080'" });
+  expect(await pickColour()).toBe("#000000");
+  desktop("KDE", { busctl: "echo 'Call failed: Color picking got cancelled' >&2; exit 1" });
+  expect(await pickColour()).toBeNull();
+  desktop("KDE", { busctl: "echo 'Call failed: No such object' >&2; exit 1" });
+  await expect(pickColour()).rejects.toThrow("No such object");
+
+  desktop("ubuntu:GNOME", { gjs: "echo 0,0.5019607843137255,1" });
+  expect(await pickColour()).toBe("#0080FF");
+  desktop("ubuntu:GNOME", { gjs: "exit 3" });
+  expect(await pickColour()).toBeNull();
+  desktop("ubuntu:GNOME", {});
+  await expect(pickColour()).rejects.toThrow("install gjs");
 });

@@ -127,7 +127,8 @@ test("offers to recover work after a crash, with the right date", async ({ page,
 
 test("settings: edit, save and reset", async ({ page, launch, home }) => {
   await launch();
-  const file = join(home, ".config/ssce2/defaults.json");
+  const folder = { win32: "AppData/Roaming", darwin: "Library/Application Support" }[process.platform] || ".config";
+  const file = join(home, folder, "ssce2/defaults.json");
   const open = async () => {
     await page.click("#btn-settings");
     await page.click("#menu-edit-settings");
@@ -595,4 +596,122 @@ test("snapshots and file details stay with their own drawing", async ({ page, la
   expect((await kept())[0]).toBe(1);
   await page.keyboard.press("Control+n");
   await expect.poll(kept).toEqual([0, null]);
+});
+
+test("Fill fills everything transparent, behind all images, and as the canvas grows", async ({ page, launch, home, choose }) => {
+  await launch(join(home, "pic.png")); // 128 x 128, transparent around the cup
+  await expect(page.locator("#filename")).toHaveText("pic.png");
+  const size = () => canvasSize(page);
+  const canvas = page.locator("#main-canvas");
+  /** The lowest alpha anywhere, and the colour of one pixel */
+  const look = (x, y) => page.evaluate(([x, y]) => {
+    const c = document.getElementById("main-canvas");
+    const { data } = c.getContext("2d").getImageData(0, 0, c.width, c.height);
+    let alpha = 255;
+    for (let i = 3; i < data.length; i += 4) alpha = Math.min(alpha, data[i]);
+    const i = (y * c.width + x) * 4;
+    return { opaque: alpha > 250, yellow: data[i] > 250 && data[i + 1] > 250 && data[i + 2] < 5 }; // Brave changes colours slightly when a page reads them
+  }, [x, y]);
+
+  await paste(page, await makePng(page, 60, 60)); // Below, leaving an L-shaped gap
+  await expect.poll(size).toEqual([128, 188]);
+  expect((await look(1, 1)).opaque).toBe(false);
+  await page.keyboard.press("f");
+  await page.click('.property-card [data-colour="#FFFF00"]');
+  await canvas.click({ position: { x: 100, y: 160 } });
+  expect(await look(1, 1)).toEqual({ opaque: true, yellow: true });
+  expect(await look(100, 160)).toEqual({ opaque: true, yellow: true });
+  expect(await layers(page)).toBe(3);
+
+  // The first image stays where it is, and the added one can still be dragged. The new room is filled.
+  await page.keyboard.press("v");
+  await expect.poll(() => page.evaluate(() => document.getElementById("property-card-container").offsetHeight)).toBeLessThan(2); // The canvas moves as the panel closes
+  await canvas.hover({ position: { x: 60, y: 60 } });
+  await page.mouse.down();
+  await canvas.hover({ position: { x: 90, y: 90 } });
+  await page.mouse.up();
+  expect(await imagePositions(page)).toEqual([[0, 0], [0, 128]]);
+  const box = await canvas.boundingBox();
+  await page.mouse.move(box.x + 30, box.y + 158);
+  await page.mouse.down();
+  await page.keyboard.down("Control");
+  await page.mouse.move(box.x + 180, box.y + 178, { steps: 3 });
+  await page.mouse.up();
+  await page.keyboard.up("Control");
+  await expect.poll(size).toEqual([210, 208]);
+  expect(await look(200, 5)).toEqual({ opaque: true, yellow: true });
+  await page.keyboard.press("Control+z");
+  await expect.poll(size).toEqual([128, 188]);
+  expect(await look(100, 160)).toEqual({ opaque: true, yellow: true });
+
+  // Saved and opened again, it is still the background, and undo stops at the first image
+  const saved = join(home, "filled.ssce");
+  choose(saved);
+  await page.keyboard.press("Control+s");
+  await expect(page.locator("#filename")).toHaveText("filled.ssce");
+  await page.keyboard.press("Control+n");
+  await page.keyboard.press("Control+o");
+  await expect.poll(() => layers(page)).toBe(3);
+  await page.keyboard.press("Control+z");
+  await expect.poll(() => layers(page)).toBe(2);
+  await expect(page.locator("#btn-undo")).toBeDisabled();
+  await page.keyboard.press("Control+y");
+
+  // Another colour replaces it, and it can be removed
+  await page.keyboard.press("f");
+  await page.click('.property-card [data-colour="#0000FF"]');
+  await canvas.click({ position: { x: 100, y: 160 } });
+  expect(await layers(page)).toBe(3);
+  expect((await look(100, 160)).yellow).toBe(false);
+  await page.click("#fill-remove");
+  expect(await layers(page)).toBe(2);
+  expect((await look(100, 160)).opaque).toBe(false);
+
+  // One area at a time
+  await page.click('.property-card [data-value="area"]');
+  await canvas.click({ position: { x: 100, y: 160 } });
+  await page.keyboard.press("Enter");
+  await expect.poll(() => layers(page)).toBe(3);
+  expect((await look(1, 1)).opaque).toBe(false);
+});
+
+test("Borders goes around all of several images", async ({ page, launch, home }) => {
+  await launch(join(home, "pic.png"));
+  await expect(page.locator("#filename")).toHaveText("pic.png");
+  await paste(page, await makePng(page, 60, 60));
+  await expect.poll(() => canvasSize(page)).toEqual([128, 188]);
+  await page.evaluate(() => import("/js/ui/toolbar.js").then((m) => m.setActiveTool("borders")));
+  await page.keyboard.press("Escape"); // Cancelling must not cut anything off either
+  await expect.poll(() => canvasSize(page)).toEqual([128, 188]);
+});
+
+test("the eyedropper takes a colour from the screen, or else from the image", async ({ page, launch, home }) => {
+  test.skip(process.platform !== "linux", "Elsewhere the browser does this");
+  await launch(join(home, "pic.png"));
+  await expect(page.locator("#filename")).toHaveText("pic.png");
+  let answer = { value: "#12AB34" };
+  const asked = [];
+  await page.route("**/command/pick_colour", (route) => {
+    asked.push(route.request().postDataJSON().hide);
+    return route.fulfill({ json: answer });
+  });
+  const colour = () => page.evaluate(() => import("/js/state.js").then((m) => m.state.currentColour));
+  const dropper = page.locator('.property-card [data-action="eyedropper"]');
+
+  await page.keyboard.press("f");
+  await dropper.click();
+  await expect.poll(colour).toBe("#12AB34");
+  await expect(page.locator(".property-card .colour-last-custom")).toHaveAttribute("data-colour", "#12AB34");
+  answer = { value: null }; // Cancelled
+  await dropper.click({ modifiers: ["Shift"] });
+  await expect.poll(() => asked).toEqual([false, true]);
+  expect(await colour()).toBe("#12AB34");
+
+  // No picker on this desktop. The click must not fill anything.
+  answer = { error: "To pick a colour, install gjs." };
+  await dropper.click();
+  await expect(page.locator("#toast-container")).toContainText("install gjs. Click a colour in the image instead.");
+  await page.locator("#main-canvas").click({ position: { x: 50, y: 64 } }); // The red cup
+  await expect.poll(colour).toMatch(/^#[C-D]\w[01]\w[01]\w$/);
+  expect(await layers(page)).toBe(1);
 });

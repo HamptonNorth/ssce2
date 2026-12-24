@@ -150,6 +150,13 @@ export async function showFolderDialog({ title = "Select Folder", defaultPath } 
  */
 export const captureScreen = (kind) => runCovered("capture_screen", { kind });
 
+/**
+ * Let the user pick a colour from the screen, on Linux
+ * @param {boolean} hide - Move SSCE2 out of the way first
+ * @returns {Promise<string|null>} As "#RRGGBB", or null if cancelled
+ */
+export const pickScreenColour = (hide) => run("pick_colour", { hide }); // Not covered: that would change the colours
+
 // ============================================================================
 // Files
 // ============================================================================

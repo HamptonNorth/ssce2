@@ -54,8 +54,6 @@ export class ArrowCard extends BasePropertyCard {
       value: currentColour,
       storageKey: "ssce_lastCustomColour",
       onChange: (colour) => this.handleColourChange(colour),
-      onEyedropperStart: (callback) => this.startEyedropper(callback),
-      onEyedropperEnd: () => this.endEyedropper(),
       onHeightChange: () => this.handleHeightChange(),
     });
     colourSection.appendChild(this.colourPicker.element);
@@ -144,78 +142,5 @@ export class ArrowCard extends BasePropertyCard {
     setTimeout(() => {
       import("../../utils/zoom.js").then((zoom) => zoom.recalculateZoom(true));
     }, 50);
-  }
-
-  /**
-   * Start eyedropper mode
-   * @param {Function} callback - Call with picked colour
-   */
-  startEyedropper(callback) {
-    state.eyedropperActive = true;
-    this.eyedropperCallback = callback;
-
-    // Change cursor
-    const canvas = document.getElementById("main-canvas");
-    if (canvas) {
-      canvas.style.cursor = "crosshair";
-      canvas.addEventListener("click", this.handleEyedropperClick);
-    }
-  }
-
-  /**
-   * End eyedropper mode
-   */
-  endEyedropper() {
-    state.eyedropperActive = false;
-    this.eyedropperCallback = null;
-
-    // Restore cursor
-    const canvas = document.getElementById("main-canvas");
-    if (canvas) {
-      canvas.style.cursor = "";
-      canvas.removeEventListener("click", this.handleEyedropperClick);
-    }
-  }
-
-  /**
-   * Handle eyedropper click on canvas
-   * @param {MouseEvent} e
-   */
-  handleEyedropperClick = (e) => {
-    if (!this.eyedropperCallback) return;
-
-    const canvas = document.getElementById("main-canvas");
-    const ctx = canvas.getContext("2d");
-
-    // Get click position relative to canvas
-    const rect = canvas.getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
-
-    // Get pixel colour
-    const pixel = ctx.getImageData(x, y, 1, 1).data;
-    const colour = `#${pixel[0].toString(16).padStart(2, "0")}${pixel[1].toString(16).padStart(2, "0")}${pixel[2].toString(16).padStart(2, "0")}`.toUpperCase();
-
-    // Call callback with colour
-    this.eyedropperCallback(colour);
-
-    // Prevent canvas click from hiding the card
-    e.stopPropagation();
-  };
-
-  /**
-   * Setup additional event listeners
-   */
-  setupEventListeners() {
-    // Bind eyedropper click handler
-    this.handleEyedropperClick = this.handleEyedropperClick.bind(this);
-  }
-
-  /**
-   * Cleanup event listeners
-   */
-  cleanupEventListeners() {
-    // Ensure eyedropper is cleaned up
-    this.endEyedropper();
   }
 }
