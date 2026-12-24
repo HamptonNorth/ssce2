@@ -4,15 +4,15 @@ import { join } from "node:path";
 import { openLibrary } from "../../../server/library.js";
 import { sandbox } from "./helpers.js";
 
-const dir = sandbox();
 let library, db;
+afterAll(() => library.close()); // Before sandbox() deletes the folder: Windows can't delete open files
+const dir = sandbox();
 let n = 0;
 beforeEach(() => {
   library?.close();
   library = openLibrary(join(dir, `db/${n++}.db`));
   db = library.commands;
 });
-afterAll(() => library.close());
 
 const file = (name, extra = {}) => ({ path: `/x/${name}.ssce`, filename: `${name}.ssce`, thumbnail: null, title: null, summary: null, keywords: null, modified: "2026-01-01T00:00:00Z", last_opened: "2026-01-01T00:00:00Z", snapshot_count: 0, ...extra });
 const search = (params) => db.db_search_files({ params: { query: null, from_date: null, to_date: null, limit: 50, ...params } }).map((f) => f.filename.replace(".ssce", ""));

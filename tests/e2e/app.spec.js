@@ -53,7 +53,7 @@ test("open, draw, save, then find it in Recent Files and Search", async ({ page,
   const asked = choose(saved);
   await page.keyboard.press("Control+s");
   await expect(page.locator("#filename")).toHaveText("my drawing.ssce");
-  expect(asked[0].defaultPath).toMatch(/Pictures\/ssce-library\/\d{4}-\d\d\/pic\.ssce$/);
+  expect(asked[0].defaultPath).toMatch(/Pictures[\\/]ssce-library[\\/]\d{4}-\d\d[\\/]pic\.ssce$/);
   expect(JSON.parse(readFileSync(saved, "utf8")).layers).toHaveLength(2);
 
   // A second save goes to the same file without asking
@@ -100,7 +100,7 @@ test("copy, then paste with Ctrl+V", async ({ page, launch, home, context }) => 
   await expect(page.locator("#filename")).toHaveText("pic.png");
   await page.keyboard.press("Control+c");
   await expect(page.locator("#toast-container")).toContainText("copied");
-  await page.keyboard.press("Control+v");
+  await page.keyboard.press("ControlOrMeta+v");
   await expect.poll(() => layers(page)).toBe(2);
   expect(await canvasSize(page)).toEqual([128, 256]);
 });
@@ -192,7 +192,7 @@ for (const how of ["pasted", "dropped"]) {
       if (how === "pasted") {
         await page.keyboard.press("c");
         await expect(page.locator("#toast-container")).toContainText("paste the second image");
-        await page.keyboard.press("Control+v");
+        await page.keyboard.press("ControlOrMeta+v");
       } else {
         await page.evaluate((data) => {
           const dataTransfer = new DataTransfer();
@@ -236,6 +236,20 @@ for (const how of ["pasted", "dropped"]) {
   });
 }
 
+test("a submenu stays open when the pointer slips off it and straight back", async ({ page, launch }) => {
+  await launch();
+  await page.click("#file-menu-btn");
+  await page.locator(".submenu-trigger", { hasText: "Export" }).hover();
+  const item = await page.locator("#menu-export-png").boundingBox();
+  await page.mouse.move(item.x + 20, item.y + 10);
+  await page.mouse.move(900, 500);
+  await page.mouse.move(item.x + 20, item.y + 10);
+  await page.waitForTimeout(300); // Longer than the submenu takes to close
+  await expect(page.locator("#menu-export-png")).toBeVisible();
+  await page.mouse.move(900, 500);
+  await expect(page.locator("#menu-export-png")).toBeHidden();
+});
+
 test("Paste in the menu suggests Ctrl+V when the browser blocks it", async ({ page, launch, home }) => {
   await launch(join(home, "pic.png"));
   await page.evaluate(() => (navigator.clipboard.read = () => Promise.reject(new DOMException("Read permission denied.", "NotAllowedError"))));
@@ -245,6 +259,7 @@ test("Paste in the menu suggests Ctrl+V when the browser blocks it", async ({ pa
 });
 
 test("a screen capture opens as a new image, asking first if changes would be lost", async ({ page, launch, home }) => {
+  test.skip(process.platform !== "linux", "Only Linux has the Capture menu");
   await launch(join(home, "pic.png"));
   copyFileSync(join(home, "pic.png"), join(home, "capture.png"));
   let answer = { value: join(home, "capture.png") };
@@ -279,6 +294,7 @@ test("a screen capture opens as a new image, asking first if changes would be lo
 });
 
 test("more captures can be added to the image", async ({ page, launch, home }) => {
+  test.skip(process.platform !== "linux", "Only Linux has the Capture menu");
   const size = () => canvasSize(page);
   await launch();
   await page.route("**/command/capture_screen", (route) => route.fulfill({ json: { value: join(home, "pic.png") } }));

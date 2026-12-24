@@ -17,7 +17,7 @@ export const test = base.extend({
     mkdirSync(join(home, ".ssce-temp"));
     copyFileSync(join(ROOT, "icons/128x128.png"), join(home, "pic.png"));
     await use(home);
-    rmSync(home, { recursive: true, force: true });
+    rmSync(home, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); // Windows can take a moment to let go of files
   },
 
   /**

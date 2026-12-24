@@ -70,18 +70,9 @@ function initSubmenus() {
       }, 100);
     };
 
-    // Show on hover
+    // Show on hover. The panel is inside the container, so this covers it too.
     container.addEventListener("mouseenter", showSubmenu);
     container.addEventListener("mouseleave", hideSubmenu);
-
-    // Keep open when hovering panel
-    panel.addEventListener("mouseenter", () => {
-      if (hideTimeout) {
-        clearTimeout(hideTimeout);
-        hideTimeout = null;
-      }
-    });
-    panel.addEventListener("mouseleave", hideSubmenu);
   });
 }
 
