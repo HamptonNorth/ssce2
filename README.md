@@ -13,7 +13,7 @@ A lightweight editor for annotating screenshots. SSCE2 is a single executable bu
 - **Steps** - Numbered circled digits for tutorials
 - **Symbols** - Insert emoji symbols with size scaling
 - **Highlight** - Semi-transparent overlays for emphasis
-- **Fill** - Fill everything transparent behind your images, or one rectangle at a time
+- **Fill** - Fill everything transparent behind your images
 - **Eyedropper** - Pick a colour from anywhere on the screen
 - **Fade Edges** - Fade edges to transparent for seamless document embedding
 - **Borders** - Add borders with customizable width, colour, and corner radius

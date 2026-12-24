@@ -3,14 +3,13 @@
  *
  * Properties:
  * - Colour (palette + custom + eyedropper)
- * - What to fill: everything transparent, or one rectangle
+ * - Remove Fill
  */
 
 import { BasePropertyCard } from "./base-card.js";
 import { createColourPicker } from "../components/colour-picker.js";
-import { createButtonGroup } from "../components/button-group.js";
 import { modules, state, persistState } from "../../state.js";
-import { getToolConfig, setToolConfig } from "../../utils/config.js";
+import { setToolConfig } from "../../utils/config.js";
 import { getPaletteColours } from "../../utils/colours.js";
 
 export class FillCard extends BasePropertyCard {
@@ -49,28 +48,12 @@ export class FillCard extends BasePropertyCard {
     this.registerComponent(this.colourPicker);
     content.appendChild(colourSection);
 
-    // === What to fill ===
-    const mode = createButtonGroup({
-      label: "Click to fill",
-      buttons: [
-        { value: "all", label: "All Transparent", title: "Fill everything transparent, behind all images. New areas are filled too." },
-        { value: "area", label: "One Area", title: "Fill one rectangle: click to preview it, then press Enter" },
-      ],
-      value: getToolConfig("fill", "mode") === "area" ? "area" : "all",
-      onChange: (value) => {
-        setToolConfig("fill", "mode", value);
-        modules.fillTool.cancelPreview();
-      },
-    });
-    content.appendChild(mode.element);
-    this.registerComponent(mode);
-
     const remove = document.createElement("button");
     remove.type = "button";
     remove.id = "fill-remove";
     remove.className = "px-2 py-1 text-xs rounded-sm border border-gray-600 hover:border-gray-400 bg-gray-700 text-gray-300";
     remove.textContent = "Remove Fill";
-    remove.title = "Make the areas filled by All Transparent transparent again";
+    remove.title = "Make the filled areas transparent again";
     remove.addEventListener("click", () => modules.fillTool.removeBackground());
     content.appendChild(remove);
 

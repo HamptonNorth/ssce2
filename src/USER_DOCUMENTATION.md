@@ -307,8 +307,6 @@ Fill the transparent (checkerboard) parts of your image with a colour.
 
 The fill lies behind all your images. You can still move them, and if the canvas grows, the new space is filled too. Click again with another colour to change it, or click **Remove Fill**.
 
-To fill only part of the image, choose **One Area** first. Click a gap to preview the largest rectangle that fits there, then press Enter to fill it, or Escape to cancel.
-
 ### Fade Edges Tool
 
 Fade edges to transparent for seamless embedding in documents.

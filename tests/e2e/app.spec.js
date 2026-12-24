@@ -666,13 +666,6 @@ test("Fill fills everything transparent, behind all images, and as the canvas gr
   await page.click("#fill-remove");
   expect(await layers(page)).toBe(2);
   expect((await look(100, 160)).opaque).toBe(false);
-
-  // One area at a time
-  await page.click('.property-card [data-value="area"]');
-  await canvas.click({ position: { x: 100, y: 160 } });
-  await page.keyboard.press("Enter");
-  await expect.poll(() => layers(page)).toBe(3);
-  expect((await look(1, 1)).opaque).toBe(false);
 });
 
 test("Borders goes around all of several images", async ({ page, launch, home }) => {
