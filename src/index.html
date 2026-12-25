@@ -531,15 +531,15 @@
             <h2 class="text-lg font-semibold mb-4">Save As</h2>
             <form method="dialog" class="space-y-4">
                 <div>
-                    <label class="block text-sm text-gray-400 mb-1">Filename</label>
+                    <label for="saveas-filename" class="block text-sm text-gray-400 mb-1">Filename</label>
                     <input type="text" id="saveas-filename" class="w-full bg-gray-700 border border-gray-600 rounded-sm px-3 py-2" placeholder="screenshot.png" />
                 </div>
                 <div>
-                    <label class="block text-sm text-gray-400 mb-1">Resize (optional)</label>
+                    <label for="saveas-width" class="block text-sm text-gray-400 mb-1">Resize (optional)</label>
                     <div class="flex items-center gap-2">
-                        <input type="number" id="saveas-width" class="w-24 bg-gray-700 border border-gray-600 rounded-sm px-3 py-2" placeholder="Width" />
+                        <input type="number" id="saveas-width" aria-label="Width" class="w-24 bg-gray-700 border border-gray-600 rounded-sm px-3 py-2" placeholder="Width" />
                         <span class="text-gray-500">or</span>
-                        <input type="number" id="saveas-height" class="w-24 bg-gray-700 border border-gray-600 rounded-sm px-3 py-2" placeholder="Height" />
+                        <input type="number" id="saveas-height" aria-label="Height" class="w-24 bg-gray-700 border border-gray-600 rounded-sm px-3 py-2" placeholder="Height" />
                         <span class="text-sm text-gray-500">px</span>
                     </div>
                     <p class="text-xs text-gray-500 mt-1">Leave blank for original size. Set only one to maintain aspect ratio.</p>
@@ -556,7 +556,7 @@
             <h2 class="text-lg font-semibold mb-4">Save Image</h2>
             <form method="dialog" class="space-y-4">
                 <div>
-                    <label class="block text-sm text-gray-400 mb-1">Filename</label>
+                    <label for="save-options-filename" class="block text-sm text-gray-400 mb-1">Filename</label>
                     <input type="text" id="save-options-filename" class="w-full bg-gray-700 border border-gray-600 rounded-sm px-3 py-2" placeholder="screenshot" />
                 </div>
                 <div>
@@ -604,11 +604,11 @@
                 </div>
                 <div class="flex gap-4 items-end">
                     <div>
-                        <label class="block text-sm text-gray-400 mb-1">Width</label>
+                        <label for="resize-width" class="block text-sm text-gray-400 mb-1">Width</label>
                         <input type="number" id="resize-width" class="w-24 bg-gray-700 border border-gray-600 rounded-sm px-3 py-2" />
                     </div>
                     <div>
-                        <label class="block text-sm text-gray-400 mb-1">Height</label>
+                        <label for="resize-height" class="block text-sm text-gray-400 mb-1">Height</label>
                         <input type="number" id="resize-height" class="w-24 bg-gray-700 border border-gray-600 rounded-sm px-3 py-2" />
                     </div>
                 </div>
@@ -704,11 +704,11 @@
                     <div class="grid grid-cols-2 gap-4">
                         <div>
                             <label class="block text-xs text-gray-500 mb-1">Top / Bottom</label>
-                            <input type="number" name="paddingVertical" value="10" min="0" max="50" class="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-sm text-sm" />
+                            <input type="number" name="paddingVertical" aria-label="Top and bottom padding in mm" value="10" min="0" max="50" class="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-sm text-sm" />
                         </div>
                         <div>
                             <label class="block text-xs text-gray-500 mb-1">Left / Right</label>
-                            <input type="number" name="paddingHorizontal" value="10" min="0" max="50" class="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-sm text-sm" />
+                            <input type="number" name="paddingHorizontal" aria-label="Left and right padding in mm" value="10" min="0" max="50" class="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-sm text-sm" />
                         </div>
                     </div>
                 </div>
@@ -757,7 +757,7 @@
 
                 <!-- Source folder -->
                 <div>
-                    <label class="block text-sm text-gray-400 mb-1">Source folder</label>
+                    <label for="bulk-export-source" class="block text-sm text-gray-400 mb-1">Source folder</label>
                     <div class="flex gap-2">
                         <input type="text" id="bulk-export-source" class="flex-1 px-3 py-2 bg-gray-700 border border-gray-600 rounded-sm text-sm" readonly />
                         <button type="button" id="bulk-export-browse" class="px-3 py-2 rounded-sm bg-gray-600 hover:bg-gray-500 text-sm">Browse</button>
@@ -786,9 +786,9 @@
                             Custom range
                         </label>
                         <div id="bulk-export-range-inputs" class="hidden ml-6 flex gap-2 items-center text-sm">
-                            <input type="date" id="bulk-export-date-start" class="px-2 py-1 bg-gray-700 border border-gray-600 rounded-sm text-sm" />
+                            <input type="date" id="bulk-export-date-start" aria-label="From date" class="px-2 py-1 bg-gray-700 border border-gray-600 rounded-sm text-sm" />
                             <span>to</span>
-                            <input type="date" id="bulk-export-end" class="px-2 py-1 bg-gray-700 border border-gray-600 rounded-sm text-sm" />
+                            <input type="date" id="bulk-export-end" aria-label="To date" class="px-2 py-1 bg-gray-700 border border-gray-600 rounded-sm text-sm" />
                         </div>
                         <label class="flex items-center gap-2 text-sm">
                             <input type="radio" name="bulkDateFilter" value="selected" class="text-blue-500" />
@@ -844,7 +844,7 @@
 
                 <!-- ZIP options -->
                 <div id="bulk-export-zip-options">
-                    <label class="block text-sm text-gray-400 mb-1">ZIP filename</label>
+                    <label for="bulk-export-zip-name" class="block text-sm text-gray-400 mb-1">ZIP filename</label>
                     <div class="flex gap-2">
                         <input type="text" id="bulk-export-zip-name" class="flex-1 px-3 py-2 bg-gray-700 border border-gray-600 rounded-sm text-sm" value="ssce-backup-all.zip" />
                         <button type="button" id="bulk-export-zip-browse" class="px-3 py-2 rounded-sm bg-gray-600 hover:bg-gray-500 text-sm">Browse</button>
@@ -858,7 +858,7 @@
 
                 <!-- Output folder (for folder mode) -->
                 <div id="bulk-export-folder-options" class="hidden">
-                    <label class="block text-sm text-gray-400 mb-1">Output folder</label>
+                    <label for="bulk-export-output-folder" class="block text-sm text-gray-400 mb-1">Output folder</label>
                     <div class="flex gap-2">
                         <input type="text" id="bulk-export-output-folder" class="flex-1 px-3 py-2 bg-gray-700 border border-gray-600 rounded-sm text-sm" readonly />
                         <button type="button" id="bulk-export-output-browse" class="px-3 py-2 rounded-sm bg-gray-600 hover:bg-gray-500 text-sm">Browse</button>
@@ -911,11 +911,11 @@
             <h2 class="text-lg font-semibold mb-4">Custom Colour</h2>
             <form method="dialog" class="space-y-4">
                 <div class="space-y-2">
-                    <label class="block text-sm">Pick a colour:</label>
+                    <label for="colour-picker-input" class="block text-sm">Pick a colour:</label>
                     <div class="flex items-center gap-4">
                         <input type="color" id="colour-picker-input" class="w-24 h-12 rounded-sm cursor-pointer border-2 border-gray-600" value="#FF0000" />
                         <div class="flex-1">
-                            <input type="text" id="colour-hex-input" class="w-full bg-gray-700 border border-gray-600 rounded-sm px-3 py-2 text-sm font-mono" placeholder="#FF0000" maxlength="7" pattern="^#[0-9A-Fa-f]{6}$" />
+                            <input type="text" id="colour-hex-input" aria-label="Hex colour code" class="w-full bg-gray-700 border border-gray-600 rounded-sm px-3 py-2 text-sm font-mono" placeholder="#FF0000" maxlength="7" pattern="^#[0-9A-Fa-f]{6}$" />
                             <p class="text-xs text-gray-400 mt-1">Enter hex colour code (e.g. #FF0000)</p>
                         </div>
                     </div>
@@ -951,11 +951,11 @@
 
                 <!-- Custom Colour Picker Section -->
                 <div class="border-t border-gray-700 pt-4 space-y-2">
-                    <label class="block text-sm">Custom Colour:</label>
+                    <label for="shape-fill-picker-input" class="block text-sm">Custom Colour:</label>
                     <div class="flex items-center gap-4">
                         <input type="color" id="shape-fill-picker-input" class="w-24 h-12 rounded-sm cursor-pointer border-2 border-gray-600" value="#FFFFFF" />
                         <div class="flex-1">
-                            <input type="text" id="shape-fill-hex-input" class="w-full bg-gray-700 border border-gray-600 rounded-sm px-3 py-2 text-sm font-mono" placeholder="#FFFFFF" maxlength="7" pattern="^#[0-9A-Fa-f]{6}$" />
+                            <input type="text" id="shape-fill-hex-input" aria-label="Hex colour code" class="w-full bg-gray-700 border border-gray-600 rounded-sm px-3 py-2 text-sm font-mono" placeholder="#FFFFFF" maxlength="7" pattern="^#[0-9A-Fa-f]{6}$" />
                             <p class="text-xs text-gray-400 mt-1">Enter hex colour code (e.g. #FFFFFF)</p>
                         </div>
                     </div>
@@ -982,11 +982,11 @@
         <dialog id="dialog-steps-reset" class="bg-gray-800 text-gray-100 rounded-lg p-4 backdrop:bg-black/50 max-w-48">
             <form method="dialog" class="space-y-3">
                 <div>
-                    <label class="block text-sm text-gray-400 mb-1">Step number:</label>
+                    <label for="steps-reset-number" class="block text-sm text-gray-400 mb-1">Step number:</label>
                     <input type="number" id="steps-reset-number" class="w-full bg-gray-700 border border-gray-600 rounded-sm px-2 py-1 text-center text-lg" min="1" max="20" value="1" />
                 </div>
                 <div>
-                    <label class="block text-sm text-gray-400 mb-1">Current (copy):</label>
+                    <label for="steps-current-symbol" class="block text-sm text-gray-400 mb-1">Current (copy):</label>
                     <input type="text" id="steps-current-symbol" class="w-full bg-gray-700 border border-gray-600 rounded-sm px-2 py-1 text-center text-2xl" readonly tabindex="-1" />
                 </div>
                 <p class="text-xs text-gray-500 text-center">Return to accept, Esc to cancel</p>
@@ -1083,20 +1083,20 @@
             <p id="front-matter-subtitle" class="text-sm text-gray-400 mb-4 hidden"></p>
             <form method="dialog" class="space-y-4">
                 <div>
-                    <label class="block text-sm text-gray-400 mb-1">Title</label>
+                    <label for="front-matter-file-title" class="block text-sm text-gray-400 mb-1">Title</label>
                     <input type="text" id="front-matter-file-title" class="w-full bg-gray-700 border border-gray-600 rounded-sm px-3 py-2" placeholder="e.g., Software Issue 149" />
                 </div>
                 <div>
-                    <label class="block text-sm text-gray-400 mb-1">Summary</label>
+                    <label for="front-matter-summary" class="block text-sm text-gray-400 mb-1">Summary</label>
                     <textarea id="front-matter-summary" rows="3" class="w-full bg-gray-700 border border-gray-600 rounded-sm px-3 py-2 resize-none" placeholder="Brief description of the screenshot"></textarea>
                 </div>
                 <div class="flex gap-4">
                     <div class="flex-1">
-                        <label class="block text-sm text-gray-400 mb-1">Initials</label>
+                        <label for="front-matter-initials" class="block text-sm text-gray-400 mb-1">Initials</label>
                         <input type="text" id="front-matter-initials" maxlength="4" class="w-20 bg-gray-700 border border-gray-600 rounded-sm px-3 py-2 uppercase" placeholder="ABC" />
                     </div>
                     <div class="flex-1">
-                        <label class="block text-sm text-gray-400 mb-1">Date</label>
+                        <label for="front-matter-date" class="block text-sm text-gray-400 mb-1">Date</label>
                         <input type="text" id="front-matter-date" class="w-full bg-gray-700 border border-gray-600 rounded-sm px-3 py-2 text-gray-400" readonly />
                     </div>
                 </div>
@@ -1189,7 +1189,7 @@
         <dialog id="dialog-recent-files" class="bg-gray-800 text-gray-100 rounded-lg p-6 backdrop:bg-black/50 w-[95vw] max-w-[1800px]">
             <div class="flex items-center justify-between mb-4">
                 <h2 class="text-lg font-semibold">Recent Files</h2>
-                <button id="recent-files-close" class="text-gray-400 hover:text-white">
+                <button id="recent-files-close" title="Close" class="text-gray-400 hover:text-white">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
                     </svg>
@@ -1218,7 +1218,7 @@
         <dialog id="dialog-search-library" class="bg-gray-800 text-gray-100 rounded-lg p-6 backdrop:bg-black/50 w-[95vw] max-w-[1800px]">
             <div class="flex items-center justify-between mb-4">
                 <h2 class="text-lg font-semibold">Search Library</h2>
-                <button id="search-library-close" class="text-gray-400 hover:text-white">
+                <button id="search-library-close" title="Close" class="text-gray-400 hover:text-white">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
                     </svg>
@@ -1228,15 +1228,15 @@
             <!-- Search Controls -->
             <div class="flex flex-wrap gap-4 mb-4">
                 <div class="flex-1 min-w-[200px]">
-                    <label class="block text-xs text-gray-400 mb-1">Search</label>
+                    <label for="search-library-query" class="block text-xs text-gray-400 mb-1">Search</label>
                     <input type="text" id="search-library-query" class="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-sm text-sm focus:outline-hidden focus:border-blue-500" placeholder="Search by filename, title, keywords..." />
                 </div>
                 <div>
-                    <label class="block text-xs text-gray-400 mb-1">From Date</label>
+                    <label for="search-library-from" class="block text-xs text-gray-400 mb-1">From Date</label>
                     <input type="text" id="search-library-from" placeholder="e.g. 1/15/2026" class="w-32 px-3 py-2 bg-gray-700 border border-gray-600 rounded-sm text-sm focus:outline-hidden focus:border-blue-500" />
                 </div>
                 <div>
-                    <label class="block text-xs text-gray-400 mb-1">To Date</label>
+                    <label for="search-library-to" class="block text-xs text-gray-400 mb-1">To Date</label>
                     <input type="text" id="search-library-to" placeholder="e.g. 1/31/2026" class="w-32 px-3 py-2 bg-gray-700 border border-gray-600 rounded-sm text-sm focus:outline-hidden focus:border-blue-500" />
                 </div>
                 <div class="flex items-end">

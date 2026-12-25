@@ -42,6 +42,15 @@ test("starts empty, styled, with no errors or internet access", async ({ page, l
   await expect(page.locator("#app-version")).toHaveText(/^(v\d+\.|Built: )/);
 });
 
+test("every button and field has a name for screen readers", async ({ page, launch }) => {
+  await launch();
+  const nameless = await page.evaluate(() => [
+    ...[...document.querySelectorAll("button:not(#btn-selected-more-tool)")].filter((e) => !(e.ariaLabel || e.title || e.textContent.trim())), // That one gets its title when it is shown
+    ...[...document.querySelectorAll("input, select, textarea")].filter((e) => !(e.labels.length || e.ariaLabel || e.title || e.placeholder)),
+  ].map((e) => e.outerHTML.slice(0, 120)));
+  expect(nameless).toEqual([]);
+});
+
 test("open, draw, save, then find it in Recent Files and Search", async ({ page, launch, home, choose }) => {
   await launch(join(home, "pic.png"));
   await expect(page.locator("#filename")).toHaveText("pic.png");
@@ -861,8 +870,8 @@ test("symbols: sizes, and the user's own list", async ({ page, launch, home }) =
   await page.locator("#edit-symbols-grid button", { hasText: "🇦🇽" }).click();
   await page.click("#edit-symbols-save");
   await expect(page.locator("#dialog-edit-symbols")).toBeHidden();
+  await expect.poll(symbols).toHaveLength(41); // The panel changes just after the dialog closes
   const mine = await symbols();
-  expect(mine).toHaveLength(41);
   expect(mine.slice(-2)).toEqual(["🚀", "🏴󠁧󠁢󠁳󠁣󠁴󠁿"]);
   expect(mine).not.toContain("🇦🇽");
 
