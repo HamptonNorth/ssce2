@@ -1,6 +1,11 @@
 # SSCE2 Development History
 
-## v0.9.1 (in development, December 2026)
+## v0.9.2 (in development, December 2026)
+
+- Every button and field has a name for screen readers, and clicking a label goes to its field
+- Fixed a browser test that failed on macOS because it didn't wait for the Symbols panel
+
+## v0.9.1 (December 2026, not released)
 
 - Redact: hides part of an image for good, with large pixels or a solid block
 - Symbols: 40 instead of 15, in 16, 24, 36 or 48 px, with an editor for the list
