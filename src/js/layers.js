@@ -341,6 +341,7 @@ export class LayerManager {
         y: y,
         width: image.width,
         height: image.height,
+        added: true, // Not the image that was opened, so it can be moved
       },
     };
 
@@ -424,6 +425,9 @@ export class LayerManager {
     this.layers = layers;
     this.nextId = Math.max(...layers.map((l) => l.id), 0) + 1;
     const fixed = countFixedLayers(layers);
+    for (const { type, data } of layers.slice(fixed)) {
+      if (type === "image") data.added = true; // Older files don't say so
+    }
     this.undoStack = layers.slice(fixed).map((_, i) => ({
       layers: layers.slice(0, i + fixed),
       canvasWidth: canvasSize.width,

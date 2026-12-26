@@ -1,6 +1,14 @@
 # SSCE2 Development History
 
-## v0.9.2 (in development, December 2026)
+## v0.9.3 (in development, December 2026)
+
+- The selection box fits text, symbols and steps exactly. It used to reach below symbols and steps.
+- Text starts level with the pointer instead of above it
+- On a blank canvas, the first item can be selected, moved and deleted
+- The palette has 10 colours instead of 6
+- Positioning with the arrow keys is one undo and one edit, however long it takes
+
+## v0.9.2 (December 2026, not released)
 
 - Every button and field has a name for screen readers, and clicking a label goes to its field
 - Fixed a browser test that failed on macOS because it didn't wait for the Symbols panel

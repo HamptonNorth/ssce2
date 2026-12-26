@@ -562,9 +562,13 @@ test("moves can be undone", async ({ page, launch, home }) => {
   await page.keyboard.press("Control+z");
   expect(await line()).toEqual(start);
 
-  await page.keyboard.press("ArrowDown"); // A run of arrow keys is one undo
+  const before = await undoSteps(); // Positioning with the arrow keys is one undo and one edit, however long it takes
+  for (let i = 0; i < 12; i++) await page.keyboard.press("Control+ArrowDown");
+  await page.waitForTimeout(1100);
   await page.keyboard.press("ArrowDown");
-  expect((await line())[1]).toBe(start[1] + 20);
+  expect((await line())[1]).toBe(start[1] + 22);
+  expect(await undoSteps()).toBe(before + 1);
+  await expect(page.locator("#dialog-choice")).toBeHidden(); // The snapshot reminder, after 10 edits
   await page.keyboard.press("Control+z");
   expect(await line()).toEqual(start);
 
@@ -668,7 +672,7 @@ test("Fill fills everything transparent, behind all images, and as the canvas gr
 
   // Another colour replaces it, and it can be removed
   await page.keyboard.press("f");
-  await page.click('.property-card [data-colour="#0000FF"]');
+  await page.click('.property-card [data-colour="#2563EB"]');
   await canvas.click({ position: { x: 100, y: 160 } });
   expect(await layers(page)).toBe(3);
   expect((await look(100, 160)).yellow).toBe(false);
@@ -710,7 +714,7 @@ test("Redact hides part of every image for good, and can be adjusted", async ({ 
     c.drawImage(data.image, -x, -y);
     const [r, g, b, , r2] = c.getImageData(0, 0, 2, 1).data;
     if (Math.abs(r - r2) > 200) return true;
-    return b > 250 && r < 5 && g < 5 ? "blue" : r < 5 ? "black" : false;
+    return b > 230 && r < 42 ? "blue" : r < 5 ? "black" : false;
   })), [x, y]);
   const drag = async (x1, y1, x2, y2) => {
     const canvas = page.locator("#main-canvas");
@@ -747,7 +751,7 @@ test("Redact hides part of every image for good, and can be adjusted", async ({ 
   expect(await stripes(30, 199)).toEqual([false, false]);
   await page.click('.property-card [data-value="solid"]');
   expect(await stripes(30, 199)).toEqual(["black", "black"]);
-  await page.click('.property-card [data-colour="#0000FF"]');
+  await page.click('.property-card [data-colour="#2563EB"]');
   expect(await stripes(30, 199)).toEqual(["blue", "blue"]);
   expect(await stripes(140, 80)).toEqual([false, false]);
   await settled();
@@ -923,6 +927,70 @@ test("steps: up to 20, in the same sizes as symbols", async ({ page, launch, hom
   await expect.poll(() => page.evaluate(() => document.getElementById("property-card-container").offsetHeight)).toBeLessThan(2);
   await canvas.click({ position: { x: 260 + steps[3][2] - 4, y: 230 } });
   expect(await page.evaluate(() => import("/js/state.js").then(({ modules }) => modules.selectTool.selectedLayerIndices.length))).toBe(1);
+});
+
+test("text, steps and symbols: the selection fits what is drawn, and text starts where you click", async ({ page, launch }) => {
+  await launch();
+  /** How far each side of the measured box is from the drawn pixels */
+  const gaps = await page.evaluate(async () => {
+    const { modules } = await import("/js/state.js");
+    const { getLayerBounds } = await import("/js/utils/smart-guides.js");
+    const make = (type, text, pixels) => ({ type, data: { x: 100, y: 100, colour: "#ff0000", size: "lg", pixels, [type === "text" ? "text" : "symbol"]: text } });
+    return [make("text", "Typing"), make("text", "One\n\ngap"), ...[16, 48].flatMap((px) => [make("step", "①", px), make("step", "⑳", px), make("symbol", "✅", px), make("symbol", "✔", px)])].map((layer) => {
+      const c = Object.assign(document.createElement("canvas"), { width: 400, height: 400 }).getContext("2d");
+      modules.canvasManager.renderLayerToContext(c, layer);
+      const { data } = c.getImageData(0, 0, 400, 400);
+      const box = [400, 400, 0, 0];
+      for (let i = 0; i < 160000; i++) {
+        if (data[i * 4 + 3] < 40) continue;
+        const [x, y] = [i % 400, Math.floor(i / 400)];
+        [box[0], box[1], box[2], box[3]] = [Math.min(box[0], x), Math.min(box[1], y), Math.max(box[2], x + 1), Math.max(box[3], y + 1)];
+      }
+      const b = getLayerBounds(layer, modules.canvasManager.ctx);
+      return Math.max(...[b.left - box[0], b.top - box[1], b.right - box[2], b.bottom - box[3]].map(Math.abs));
+    });
+  });
+  for (const gap of gaps) expect(gap).toBeLessThan(4);
+
+  await page.click("#btn-tool-text");
+  await expect.poll(() => page.evaluate(() => document.getElementById("property-card-container").getAnimations().length)).toBe(0);
+  const canvas = page.locator("#main-canvas");
+  await canvas.click({ position: { x: 200, y: 200 } });
+  const [typed, area] = [await page.locator("#text-input").boundingBox(), await canvas.boundingBox()];
+  expect(Math.abs(typed.y + typed.height / 2 - area.y - 200)).toBeLessThan(2);
+  await page.keyboard.type("xxx");
+  await page.keyboard.press("Control+Enter");
+  const middle = await page.evaluate(async () => {
+    const { modules } = await import("/js/state.js");
+    return (await import("/js/utils/smart-guides.js")).getLayerBounds(modules.layerManager.layers[0], modules.canvasManager.ctx).centerY / (await import("/js/state.js")).state.zoomScale ** -1;
+  });
+  expect(Math.abs(middle - 200)).toBeLessThan(5);
+});
+
+test("on a blank canvas, the first item can be moved and deleted", async ({ page, launch, home, choose }) => {
+  await launch();
+  const first = () => page.evaluate(() => import("/js/state.js").then(({ modules }) => (({ type, data }) => [type, data.x, data.y])(modules.layerManager.layers[0])));
+  await page.evaluate(() => import("/js/state.js").then(({ modules }) => modules.layerManager.addLayer({ type: "shape", id: 1, data: { x: 50, y: 50, width: 100, height: 80, borderColour: "#ff0000", fillColour: "#ff0000", borderWidth: 4, lineStyle: "solid", cornerStyle: "square" } })));
+  await page.keyboard.press("v");
+  const canvas = page.locator("#main-canvas");
+  await canvas.click({ position: { x: 100, y: 90 } });
+  await page.keyboard.press("ArrowDown");
+  expect(await first()).toEqual(["shape", 50, 60]);
+
+  // An image added to it can go to the back and still be moved, also after saving
+  await paste(page, await makePng(page, 60, 60));
+  await expect.poll(() => layers(page)).toBe(2);
+  await page.evaluate(() => import("/js/state.js").then(({ modules }) => modules.layerManager.moveLayerToBack(1)));
+  expect((await first())[0]).toBe("image");
+  const fixed = () => page.evaluate(() => Promise.all([import("/js/state.js"), import("/js/utils/smart-guides.js")]).then(([{ modules }, { countFixedLayers }]) => countFixedLayers(modules.layerManager.layers)));
+  expect(await fixed()).toBe(0);
+  choose(join(home, "blank.ssce"));
+  await page.keyboard.press("Control+s");
+  await expect(page.locator("#filename")).toHaveText("blank.ssce");
+  await page.keyboard.press("Control+n");
+  await page.keyboard.press("Control+o");
+  await expect.poll(() => layers(page)).toBe(2);
+  expect(await fixed()).toBe(0);
 });
 
 test("Borders goes around all of several images", async ({ page, launch, home }) => {

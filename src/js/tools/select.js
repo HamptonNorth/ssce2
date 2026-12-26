@@ -6,7 +6,7 @@
 
 import { state } from "../state.js";
 import { DragHandleSet, HandleType } from "../utils/drag-handles.js";
-import { getTextSize, getTextLineHeight, getSmartGuidesConfig } from "../utils/config.js";
+import { getSmartGuidesConfig } from "../utils/config.js";
 import { countFixedLayers, getLayerBounds, getCombinedBounds, getAlignmentCandidates, detectAlignments, renderGuides } from "../utils/smart-guides.js";
 
 export class SelectTool {
@@ -148,6 +148,7 @@ export class SelectTool {
 
     this.mouseDownPos = pos;
     this.dragSaved = false;
+    this.lastNudge = null;
 
     const layers = this.layerManager.layers;
     const ctrlPressed = e.ctrlKey || e.metaKey;
@@ -477,44 +478,7 @@ export class SelectTool {
     if (layer.type === "arrow" || layer.type === "line") {
       // Check if point is near the arrow/line
       return this.isPointNearLine(x, y, layer.data.startX, layer.data.startY, layer.data.endX, layer.data.endY, hitMargin);
-    } else if (layer.type === "text") {
-      // Create bounding box for text using actual font metrics
-      const ctx = this.canvasManager.ctx;
-      const sizeConfig = getTextSize(layer.data.size);
-      const fontSize = sizeConfig.fontSize;
-      const fontWeight = sizeConfig.fontWeight;
-      ctx.font = `${fontWeight} ${fontSize}px system-ui, -apple-system, sans-serif`;
-      ctx.textBaseline = "alphabetic";
-
-      const lines = layer.data.text.split("\n");
-      const lineHeightMult = getTextLineHeight();
-
-      // Measure first line to get metrics
-      const firstMetrics = ctx.measureText(lines[0] || "X");
-
-      // When rendered with textBaseline='top', the em-box top is at y
-      // The actual glyph starts at y + (fontBoundingBoxAscent - actualBoundingBoxAscent)
-      const glyphTop = firstMetrics.fontBoundingBoxAscent - firstMetrics.actualBoundingBoxAscent;
-
-      // Find widest line
-      let maxWidth = firstMetrics.width;
-      for (let i = 1; i < lines.length; i++) {
-        const metrics = ctx.measureText(lines[i]);
-        if (metrics.width > maxWidth) {
-          maxWidth = metrics.width;
-        }
-      }
-
-      // Measure last line to get descent
-      const lastMetrics = lines.length > 1 ? ctx.measureText(lines[lines.length - 1]) : firstMetrics;
-
-      const width = maxWidth;
-      // Height from actual glyph top to actual glyph bottom
-      const height = firstMetrics.actualBoundingBoxAscent + (lines.length - 1) * fontSize * lineHeightMult + lastMetrics.actualBoundingBoxDescent;
-
-      // Bounding box starts at y + glyphTop (where actual content begins)
-      return x >= layer.data.x - hitMargin && x <= layer.data.x + width + hitMargin && y >= layer.data.y + glyphTop - hitMargin && y <= layer.data.y + glyphTop + height + hitMargin;
-    } else if (layer.type === "step" || layer.type === "symbol") {
+    } else if (layer.type === "text" || layer.type === "step" || layer.type === "symbol") {
       const { left, right, top, bottom } = getLayerBounds(layer, this.canvasManager.ctx);
       return x >= left - hitMargin && x <= right + hitMargin && y >= top - hitMargin && y <= bottom + hitMargin;
     } else if (layer.type === "shape" || layer.type === "highlight") {
@@ -580,24 +544,6 @@ export class SelectTool {
   }
 
   /**
-   * Get text size in pixels from size name
-   * @param {string} size - Size name (xs, sm, md, lg, xl)
-   * @returns {number} Font size in pixels
-   */
-  getTextSizePixels(size) {
-    return getTextSize(size).fontSize;
-  }
-
-  /**
-   * Get step size in pixels from size name
-   * @param {string} size - Size name (xs, sm, md, lg, xl)
-   * @returns {number} Font size in pixels
-   */
-  getStepSize(size) {
-    return getTextSize(size).fontSize;
-  }
-
-  /**
    * Render selection indicator around all selected layers
    * @returns {void}
    */
@@ -628,44 +574,7 @@ export class SelectTool {
           const maxY = Math.max(layer.data.startY, layer.data.endY);
           ctx.strokeRect(minX - 5, minY - 5, maxX - minX + 10, maxY - minY + 10);
         }
-      } else if (layer.type === "text") {
-        // Draw bounding box around text using actual font metrics
-        ctx.strokeStyle = "#3B82F6";
-        ctx.lineWidth = 2;
-        ctx.setLineDash([5, 5]);
-
-        const sizeConfig = getTextSize(layer.data.size);
-        const fontSize = sizeConfig.fontSize;
-        const fontWeight = sizeConfig.fontWeight;
-        ctx.font = `${fontWeight} ${fontSize}px system-ui, -apple-system, sans-serif`;
-        ctx.textBaseline = "alphabetic";
-
-        const lines = layer.data.text.split("\n");
-        const lineHeightMult = getTextLineHeight();
-
-        // Measure first line to get metrics
-        const firstMetrics = ctx.measureText(lines[0] || "X");
-
-        // When rendered with textBaseline='top', actual glyph starts below y
-        const glyphTop = firstMetrics.fontBoundingBoxAscent - firstMetrics.actualBoundingBoxAscent;
-
-        // Find widest line
-        let maxWidth = firstMetrics.width;
-        for (let i = 1; i < lines.length; i++) {
-          const metrics = ctx.measureText(lines[i]);
-          if (metrics.width > maxWidth) {
-            maxWidth = metrics.width;
-          }
-        }
-
-        // Measure last line to get descent
-        const lastMetrics = lines.length > 1 ? ctx.measureText(lines[lines.length - 1]) : firstMetrics;
-
-        const width = maxWidth;
-        const height = firstMetrics.actualBoundingBoxAscent + (lines.length - 1) * fontSize * lineHeightMult + lastMetrics.actualBoundingBoxDescent;
-
-        ctx.strokeRect(layer.data.x - 5, layer.data.y + glyphTop - 5, width + 10, height + 10);
-      } else if (layer.type === "step" || layer.type === "symbol") {
+      } else if (layer.type === "text" || layer.type === "step" || layer.type === "symbol") {
         const { left, right, top, bottom } = getLayerBounds(layer, this.canvasManager.ctx);
         ctx.strokeStyle = "#3B82F6";
         ctx.lineWidth = 2;
@@ -714,13 +623,13 @@ export class SelectTool {
   moveSelectedLayer(dx, dy) {
     if (this.selectedLayerIndices.length === 0) return;
 
-    // Moves of the same layers less than a second apart share one undo
+    // All the arrow key presses until something else is clicked or changed are one move, with one undo
     const { undoStack } = this.layerManager;
     const selection = this.selectedLayerIndices.join();
     const last = this.lastNudge;
-    const continues = last && last.selection === selection && last.undoState === undoStack.at(-1) && Date.now() - last.time < 1000;
+    const continues = last && last.selection === selection && last.undoState === undoStack.at(-1);
     if (!continues) this.layerManager.saveUndoStateForEdit(this.selectedLayerIndices);
-    this.lastNudge = { selection, undoState: undoStack.at(-1), time: Date.now() };
+    this.lastNudge = { selection, undoState: undoStack.at(-1) };
 
     const layers = this.layerManager.layers;
 
@@ -758,7 +667,7 @@ export class SelectTool {
     // Notify app of layer change for undo/redo
     import("../app.js").then((app) => {
       if (app.notifyLayerChange) {
-        app.notifyLayerChange();
+        app.notifyLayerChange({ skipEditCount: continues });
       }
     });
   }

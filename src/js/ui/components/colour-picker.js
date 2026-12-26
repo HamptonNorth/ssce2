@@ -2,7 +2,7 @@
  * Reusable Colour Picker Component
  *
  * Creates a colour picker with:
- * - Palette swatches (configurable, 6 colours in 2 rows of 3)
+ * - Palette swatches (configurable, in 2 rows)
  * - Custom colour button (rainbow gradient) - opens hex input + named colours
  * - Eyedropper button (picks from anywhere on the screen)
  * - Last custom colour memory
@@ -165,7 +165,7 @@ const CSS_NAMED_COLOURS = [
 /**
  * Create a colour picker component
  * @param {Object} options Configuration options
- * @param {string[]} options.palette - Array of hex colours for swatches (6 colours)
+ * @param {string[]} options.palette - Array of hex colours for swatches
  * @param {boolean} options.allowTransparent - Show transparency swatch (default: false)
  * @param {boolean} options.allowCustom - Show custom colour picker (default: true)
  * @param {boolean} options.allowEyedropper - Show eyedropper button (default: true)
@@ -175,7 +175,7 @@ const CSS_NAMED_COLOURS = [
  * @returns {Object} { element: HTMLElement, setValue: (colour) => void, getValue: () => string, destroy: () => void }
  */
 export function createColourPicker(options = {}) {
-  const { label = null, palette = ["#FFFFFF", "#000000", "#FF0000", "#00FF00", "#0000FF", "#FFFF00"], allowTransparent = false, allowCustom = true, allowEyedropper = true, value = "#FF0000", storageKey = null, onChange = () => {}, onHeightChange = null } = options;
+  const { label = null, palette = [], allowTransparent = false, allowCustom = true, allowEyedropper = true, value = "#FF0000", storageKey = null, onChange = () => {}, onHeightChange = null } = options;
 
   let currentColour = value;
   let lastCustomColour = storageKey ? localStorage.getItem(storageKey) || null : null;
@@ -184,17 +184,17 @@ export function createColourPicker(options = {}) {
   const container = document.createElement("div");
   container.className = "colour-picker-component";
 
-  // Split palette into rows of 3
-  const row1Colours = palette.slice(0, 3);
-  const row2Colours = palette.slice(3, 6);
+  const half = Math.ceil(palette.length / 2);
+  const row1Colours = palette.slice(0, half);
+  const row2Colours = palette.slice(half);
 
   // Build the picker HTML
-  // Optional label + Row 1: 3 palette colours
-  // Row 2: 3 palette colours + gap + last custom (if exists) + custom button + eyedropper
+  // Optional label + Row 1: half of the palette
+  // Row 2: the other half + gap + last custom (if exists) + custom button + eyedropper
   container.innerHTML = `
     ${label ? `<div class="text-xs text-gray-400 mb-1">${label}</div>` : ""}
     <div class="colour-picker-grid">
-      <!-- Row 1: First 3 palette colours -->
+      <!-- Row 1 -->
       <div class="flex gap-1 mb-1">
         ${row1Colours
           .map(
@@ -209,7 +209,7 @@ export function createColourPicker(options = {}) {
           )
           .join("")}
       </div>
-      <!-- Row 2: Next 3 palette colours + gap + tools -->
+      <!-- Row 2, with the tools -->
       <div class="flex gap-1 items-center">
         ${row2Colours
           .map(

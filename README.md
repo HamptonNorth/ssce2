@@ -114,7 +114,7 @@ All settings are configured via the Settings UI (gear icon in toolbar) or by edi
 All settings are in `src/config/defaults.json`, which is bundled with the application:
 - **File paths** - Default directories for Open/Save dialogs (supports `~` for home)
 - **Tool defaults** - Colours, line styles, sizes for each tool
-- **Colour palette** - The 6 swatch colours
+- **Colour palette** - The 10 swatch colours
 - **Symbols/Steps** - Emoji characters for annotation tools
 - **Auto-save** - Timing, temp directory, snapshot reminder threshold
 
@@ -193,7 +193,7 @@ Use `bun run test` rather than `bun test`: it runs the project's pinned Bun inst
 
 `bun run package` makes the packages for the system it runs on, in `dist/`. Linux needs `dpkg-deb`, and `rpmbuild` for the `.rpm`. Windows needs [Inno Setup 6](https://jrsoftware.org/isinfo.php).
 
-GitHub Actions builds them all. Set the version in `package.json` and commit it, run `bun run test:desktop` on KDE, then push a tag such as `v0.9.2`. This tests and packages SSCE2 on each system, and makes a draft release for you to check and publish. To build packages without a release, run the Release workflow by hand.
+GitHub Actions builds them all. Set the version in `package.json` and commit it, run `bun run test:desktop` on KDE, then push a tag such as `v0.9.3`. This tests and packages SSCE2 on each system, and makes a draft release for you to check and publish. To build packages without a release, run the Release workflow by hand.
 
 ## Licence
 

@@ -88,15 +88,14 @@ export class TextTool {
     const lineHeight = sizeConfig.fontSize * getTextLineHeight();
 
     // Store canvas coordinates for the layer (unscaled)
-    // Adjust Y upward so text top edge aligns with click point (not baseline)
-    // Canvas renders with textBaseline='top', so we store the adjusted position
+    // The middle of the first line goes where the middle of the pointer was
     this.textX = x;
-    this.textY = y - sizeConfig.fontSize; // Shift up by font height
+    this.textY = y - sizeConfig.fontSize / 2;
 
     // Convert canvas coordinates to screen coordinates for DOM positioning
     // The textarea is positioned inside canvas-wrapper which has screen dimensions
     const screenX = x * zoomScale;
-    const screenY = (y - sizeConfig.fontSize) * zoomScale;
+    const screenY = (y - lineHeight / 2) * zoomScale;
     const screenFontSize = sizeConfig.fontSize * zoomScale;
     const screenLineHeight = lineHeight * zoomScale;
 

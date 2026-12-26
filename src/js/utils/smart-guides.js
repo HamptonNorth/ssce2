@@ -20,54 +20,26 @@ export function getLayerBounds(layer, ctx) {
     top = Math.min(layer.data.startY, layer.data.endY);
     right = Math.max(layer.data.startX, layer.data.endX);
     bottom = Math.max(layer.data.startY, layer.data.endY);
-  } else if (layer.type === "text") {
-    const sizeConfig = getTextSize(layer.data.size);
-    ctx.font = `${sizeConfig.fontWeight} ${sizeConfig.fontSize}px system-ui, -apple-system, sans-serif`;
-    ctx.textBaseline = "alphabetic";
+  } else if (layer.type === "text" || layer.type === "step" || layer.type === "symbol") {
+    // Measure as canvas.js draws it, so that this is where the pixels are
+    const isText = layer.type === "text";
+    const { fontSize, fontWeight } = getTextSize(layer.data.size);
+    const pixels = isText ? fontSize : getSymbolPixels(layer.data);
+    const drawnAt = layer.type === "symbol" ? 20 : pixels; // Symbols are drawn at 20px and scaled
+    const scale = pixels / drawnAt;
+    ctx.font = `${fontWeight} ${drawnAt}px system-ui, -apple-system, sans-serif`;
+    ctx.textBaseline = "top";
 
-    const lines = layer.data.text.split("\n");
-    const lineHeightMult = getTextLineHeight();
-    const firstMetrics = ctx.measureText(lines[0] || "X");
-    const glyphTop = firstMetrics.fontBoundingBoxAscent - firstMetrics.actualBoundingBoxAscent;
-
-    let maxWidth = firstMetrics.width;
-    for (let i = 1; i < lines.length; i++) {
-      const w = ctx.measureText(lines[i]).width;
-      if (w > maxWidth) maxWidth = w;
-    }
-
-    const lastMetrics = lines.length > 1 ? ctx.measureText(lines[lines.length - 1]) : firstMetrics;
-    const height = firstMetrics.actualBoundingBoxAscent + (lines.length - 1) * sizeConfig.fontSize * lineHeightMult + lastMetrics.actualBoundingBoxDescent;
-
-    left = layer.data.x;
-    top = layer.data.y + glyphTop;
-    right = left + maxWidth;
-    bottom = top + height;
-  } else if (layer.type === "step") {
-    ctx.font = `${getTextSize(layer.data.size).fontWeight} ${getSymbolPixels(layer.data)}px system-ui, -apple-system, sans-serif`;
-    ctx.textBaseline = "alphabetic";
-    const metrics = ctx.measureText(layer.data.symbol);
-    const glyphTop = metrics.fontBoundingBoxAscent - metrics.actualBoundingBoxAscent;
-
-    left = layer.data.x;
-    top = layer.data.y + glyphTop;
-    right = left + metrics.width;
-    bottom = top + metrics.actualBoundingBoxAscent + metrics.actualBoundingBoxDescent;
-  } else if (layer.type === "symbol") {
-    const sizeConfig = getTextSize(layer.data.size);
-    const baseSize = 20;
-    const scale = getSymbolPixels(layer.data) / baseSize;
-    ctx.font = `${sizeConfig.fontWeight} ${baseSize}px system-ui, -apple-system, sans-serif`;
-    ctx.textBaseline = "alphabetic";
-    const metrics = ctx.measureText(layer.data.symbol);
-    const glyphTop = (metrics.fontBoundingBoxAscent - metrics.actualBoundingBoxAscent) * scale;
-    const width = metrics.width * scale;
-    const height = (metrics.actualBoundingBoxAscent + metrics.actualBoundingBoxDescent) * scale;
-
-    left = layer.data.x;
-    top = layer.data.y + glyphTop;
-    right = left + width;
-    bottom = top + height;
+    left = top = Infinity;
+    right = bottom = -Infinity;
+    (isText ? layer.data.text.split("\n") : [layer.data.symbol]).forEach((line, i) => {
+      const metrics = ctx.measureText(line || "X");
+      const y = layer.data.y + i * fontSize * getTextLineHeight();
+      left = Math.min(left, layer.data.x - metrics.actualBoundingBoxLeft * scale);
+      right = Math.max(right, layer.data.x + metrics.actualBoundingBoxRight * scale);
+      top = Math.min(top, y - metrics.actualBoundingBoxAscent * scale);
+      bottom = Math.max(bottom, y + metrics.actualBoundingBoxDescent * scale);
+    });
   } else if (layer.type === "shape" || layer.type === "highlight") {
     left = layer.data.x;
     top = layer.data.y;
@@ -95,8 +67,16 @@ export function getLayerBounds(layer, ctx) {
 /** Whether this is the fill behind everything, made by the Fill tool. It is always the bottom layer. */
 export const isBackground = (layer) => !!layer?.data.background;
 
-/** How many layers at the bottom can't be selected or moved: the first image, and any fill behind it */
-export const countFixedLayers = (layers) => (isBackground(layers[0]) && layers[0].data.hasBase ? 2 : 1);
+/**
+ * How many layers at the bottom can't be selected or moved: the image that was opened, and any
+ * fill behind it. None on a blank canvas, even if an image is added later.
+ */
+export function countFixedLayers(layers) {
+  const fill = isBackground(layers[0]) ? 1 : 0;
+  const base = layers[fill];
+  const opened = base?.type === "image" && !base.data.added && (!fill || layers[0].data.hasBase);
+  return fill + (opened ? 1 : 0);
+}
 
 /**
  * Combine multiple bounding boxes into one

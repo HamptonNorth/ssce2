@@ -10,6 +10,7 @@ import { configDir, expandHome } from "./paths.js";
 const OLD_LISTS = {
   symbols: ["⛔", "🚫", "🔑", "🔒", "🔓", "❌", "✔", "🟢", "⚫", "🇦🇽", "🇬🇧", "🙂", "🚹", "🚺", "🚻"],
   steps: ["①", "②", "③", "④", "⑤", "⑥", "⑦", "⑧", "⑨"],
+  palette: { colours: ["#FFFFFF", "#000000", "#FF0000", "#00FF00", "#0000FF", "#FFFF00"] },
 };
 
 const userConfigPath = () => join(configDir(), "defaults.json");

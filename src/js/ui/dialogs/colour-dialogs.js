@@ -151,14 +151,14 @@ export function showShapeFillPickerDialog() {
   const shapeFillHexInput = document.getElementById("shape-fill-hex-input");
   const palette = document.getElementById("shape-fill-palette");
 
-  // Populate colour palette (6 base colours + last custom + transparent)
+  // Populate colour palette (base colours + last custom + transparent)
   palette.innerHTML = "";
 
   // Get base colours from config/defaults.js
   const colours = getPaletteColours();
   const colourNames = ["White", "Black", "Red", "Green", "Blue", "Yellow"];
 
-  // Add 6 base colour swatches
+  // Add base colour swatches
   colours.forEach((hex, index) => {
     const name = colourNames[index] || `Colour ${index + 1}`;
     const swatch = document.createElement("button");

@@ -99,6 +99,9 @@ test("settings: bundled, then the user's own, with ~ expanded", async () => {
   await config.save_setting({ name: "symbols", value: null });
   expect(JSON.parse(await config.get_defaults_config()).symbols).toEqual(bundled.symbols);
 
+  await config.save_setting({ name: "palette", value: { colours: ["#FFFFFF", "#000000", "#FF0000", "#00FF00", "#0000FF", "#FFFF00"] } });
+  expect(JSON.parse(await config.get_defaults_config()).palette.colours).toHaveLength(10);
+
   // Settings saved when there were 15 standard symbols and 9 steps still get the new ones
   await config.save_setting({ name: "steps", value: bundled.steps.slice(0, 9) });
   expect(JSON.parse(await config.get_defaults_config()).steps).toHaveLength(20);

@@ -7,12 +7,13 @@ function mockCtx() {
     font: "",
     textBaseline: "",
     measureText(text) {
-      // Simple mock: 8px per char, fixed ascent/descent
+      // Simple mock: 8px per char, drawn from 4px to 17px below y, as with textBaseline = "top"
       return {
         width: text.length * 8,
-        actualBoundingBoxAscent: 10,
-        actualBoundingBoxDescent: 3,
-        fontBoundingBoxAscent: 14,
+        actualBoundingBoxAscent: -4,
+        actualBoundingBoxDescent: 17,
+        actualBoundingBoxLeft: 0,
+        actualBoundingBoxRight: text.length * 8,
       };
     },
   };
@@ -63,11 +64,9 @@ describe("getLayerBounds", () => {
     const layer = { type: "text", data: { x: 50, y: 30, text: "Hello", size: "md" } };
     const bounds = getLayerBounds(layer, mockCtx());
     expect(bounds.left).toBe(50);
-    // glyphTop = 14 - 10 = 4, so top = 30 + 4 = 34
     expect(bounds.top).toBe(34);
     // width = 5 chars * 8 = 40
     expect(bounds.right).toBe(90);
-    // height = ascent(10) + descent(3) = 13, bottom = 34 + 13 = 47
     expect(bounds.bottom).toBe(47);
   });
 

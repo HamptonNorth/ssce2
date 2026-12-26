@@ -417,7 +417,7 @@ function getFallbackDefaults() {
       },
     },
     palette: {
-      colours: ["#FFFFFF", "#000000", "#FF0000", "#00FF00", "#0000FF", "#FFFF00"],
+      colours: ["#FFFFFF", "#000000", "#6B7280", "#FF0000", "#EA580C", "#FFFF00", "#16A34A", "#2563EB", "#9333EA", "#DB2777"],
     },
     lineWidthPresets: {
       xs: 1,

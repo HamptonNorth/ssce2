@@ -6,7 +6,6 @@
 import { state, modules } from "./state.js";
 import { imageFromFile } from "./utils/image-ops.js";
 import { showToast } from "./utils/toast.js";
-import { getTextSize } from "./utils/config.js";
 import { getLayerBounds } from "./utils/smart-guides.js";
 
 // ============================================================================
@@ -121,13 +120,6 @@ export async function handleFlatten(updateStatusBar, updateUndoRedoButtons) {
 }
 
 /**
- * Helper: Get text font size from size name
- */
-function getTextFontSize(size) {
-  return getTextSize(size).fontSize;
-}
-
-/**
  * Handle flatten selected layers - merge selected layers into a single image layer
  * @param {Function} updateStatusBar - Callback to update status bar
  * @param {Function} updateUndoRedoButtons - Callback to update undo/redo buttons
@@ -177,28 +169,7 @@ export async function handleFlattenSelected(updateStatusBar, updateUndoRedoButto
       minY = Math.min(minY, layer.data.y);
       maxX = Math.max(maxX, layer.data.x + layer.data.width);
       maxY = Math.max(maxY, layer.data.y + layer.data.height);
-    } else if (layer.type === "text") {
-      // Calculate actual text bounds using canvas measureText
-      const ctx = modules.canvasManager.ctx;
-      const fontSize = getTextFontSize(layer.data.size);
-      ctx.font = `${fontSize}px sans-serif`;
-
-      const lines = layer.data.text.split("\n");
-      const lineHeight = fontSize * 1.2;
-      let maxWidth = 0;
-
-      for (const line of lines) {
-        const metrics = ctx.measureText(line);
-        if (metrics.width > maxWidth) {
-          maxWidth = metrics.width;
-        }
-      }
-
-      minX = Math.min(minX, layer.data.x);
-      minY = Math.min(minY, layer.data.y);
-      maxX = Math.max(maxX, layer.data.x + maxWidth);
-      maxY = Math.max(maxY, layer.data.y + lines.length * lineHeight);
-    } else if (layer.type === "step" || layer.type === "symbol") {
+    } else if (layer.type === "text" || layer.type === "step" || layer.type === "symbol") {
       const { left, top, right, bottom } = getLayerBounds(layer, modules.canvasManager.ctx);
       minX = Math.min(minX, left);
       minY = Math.min(minY, top);
@@ -259,6 +230,7 @@ export async function handleFlattenSelected(updateStatusBar, updateUndoRedoButto
         y: minY,
         width: img.width,
         height: img.height,
+        added: true,
       },
     };
 
