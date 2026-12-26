@@ -110,7 +110,7 @@ Install the new version the same way, after closing SSCE2. Your settings and dra
 2. Select the area, or click the window. Press Escape to cancel.
 3. The capture opens as a new image. If you have unsaved changes, SSCE2 asks before replacing them.
 
-*KDE:* this uses Spectacle. SSCE2 gets out of the way while you select. See [One key for captures](#one-key-for-captures-kde) to use a key.
+*KDE:* this uses Spectacle. SSCE2 minimises while you select. To capture SSCE2 itself, turn off **File > Capture > Minimise SSCE2 First**. This also applies to the keys for adding to the image. See [One key for captures](#one-key-for-captures-kde) to use a key.
 
 #### One Key for Captures (KDE)
 

@@ -345,7 +345,18 @@ const parts = {
     check("the capture menu works with the keyboard", (await Promise.race([added.exited, Bun.sleep(8000)])) === 0);
     await restored();
     check("a second capture goes below the first", await until("one image with both", () => page.evaluate((h) => document.getElementById("main-canvas").height === 2 * h, size[1])));
+
+    // With "Minimise SSCE2 First" off, SSCE2 can be captured
     target.kill();
+    await page.evaluate(() => document.getElementById("menu-capture-minimise").click());
+    await until("the setting", () => page.evaluate(() => document.getElementById("menu-capture-minimise").getAttribute("aria-checked") === "false"));
+    const own = await find(id);
+    await page.evaluate(() => document.getElementById("menu-add-window").click()); // Adding asks no question
+    await Bun.sleep(2500);
+    const stayed = !(await find(id)).minimized;
+    await drag([800, 500], [800, 500]);
+    const ownSize = await until("the capture of SSCE2", () => page.evaluate((h) => { const c = document.getElementById("main-canvas"); return c.height !== h && [c.width, c.height - h]; }, 2 * size[1]));
+    check("SSCE2 can capture its own window", stayed && ownSize[0] >= own.width && ownSize[1] >= own.height, `${ownSize.join("x")}, window ${own.width}x${own.height}`);
     app.kill();
     await app.exited;
   },

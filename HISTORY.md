@@ -7,6 +7,9 @@
 - On a blank canvas, the first item can be selected, moved and deleted
 - The palette has 10 colours instead of 6
 - Positioning with the arrow keys is one undo and one edit, however long it takes
+- Text no longer moves up slightly when you finish typing it
+- File > Capture > Minimise SSCE2 First can be turned off, to capture SSCE2 itself
+- No arrow below the settings button
 
 ## v0.9.2 (December 2026, not released)
 

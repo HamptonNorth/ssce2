@@ -88,16 +88,20 @@ export class TextTool {
     const lineHeight = sizeConfig.fontSize * getTextLineHeight();
 
     // Store canvas coordinates for the layer (unscaled)
-    // The middle of the first line goes where the middle of the pointer was
     this.textX = x;
-    this.textY = y - sizeConfig.fontSize / 2;
 
     // Convert canvas coordinates to screen coordinates for DOM positioning
     // The textarea is positioned inside canvas-wrapper which has screen dimensions
     const screenX = x * zoomScale;
-    const screenY = (y - lineHeight / 2) * zoomScale;
+    const screenY = (y - lineHeight / 2) * zoomScale; // The middle of the first line is where the user clicked
     const screenFontSize = sizeConfig.fontSize * zoomScale;
     const screenLineHeight = lineHeight * zoomScale;
+
+    // The finished text goes exactly where it is typed. The browser centres a line's text in the
+    // line, in whole pixels, rounding the space above it down; the canvas measures from the top of the letters.
+    const typed = this.measure(screenFontSize, sizeConfig.fontWeight);
+    const baseline = Math.round(screenY + Math.floor((screenLineHeight - typed.ascent - typed.descent) / 2) + typed.ascent);
+    this.textY = baseline / zoomScale - this.measure(sizeConfig.fontSize, sizeConfig.fontWeight).topToBaseline;
 
     // Position textarea to match where text will appear on screen
     this.textInput.style.left = `${screenX}px`;
@@ -120,6 +124,19 @@ export class TextTool {
     this.textInput.addEventListener("keydown", this.handleInputKeyDown);
     this.textInput.addEventListener("blur", this.handleInputBlur);
     this.textInput.addEventListener("input", this.handleInputChange.bind(this));
+  }
+
+  /** Heights of the font. topToBaseline is for text drawn on the canvas with textBaseline "top". */
+  measure(fontSize, fontWeight) {
+    const { ctx } = this.canvasManager;
+    ctx.save();
+    ctx.font = `${fontWeight} ${fontSize}px system-ui, -apple-system, sans-serif`;
+    ctx.textBaseline = "alphabetic";
+    const { fontBoundingBoxAscent: ascent, fontBoundingBoxDescent: descent } = ctx.measureText("X");
+    ctx.textBaseline = "top";
+    const topToBaseline = ascent - ctx.measureText("X").fontBoundingBoxAscent;
+    ctx.restore();
+    return { ascent, descent, topToBaseline };
   }
 
   /**

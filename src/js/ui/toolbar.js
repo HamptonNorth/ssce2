@@ -5,6 +5,8 @@
 
 import { state, modules, persistState } from "../state.js";
 import { showPropertyCard } from "./property-cards/index.js";
+import { getMinimiseFirst, saveMinimiseFirst } from "../utils/config.js";
+import { showToast } from "../utils/toast.js";
 
 // ============================================================================
 // Constants
@@ -130,6 +132,17 @@ export function initToolbarEvents(handlers) {
       });
     }
   }
+  const minimiseItem = document.getElementById("menu-capture-minimise");
+  minimiseItem.setAttribute("aria-checked", getMinimiseFirst());
+  minimiseItem.addEventListener("click", async (e) => {
+    e.stopPropagation(); // Keeps the menu open, to choose a capture next
+    try {
+      await saveMinimiseFirst(!getMinimiseFirst());
+    } catch (err) {
+      showToast(`Could not save the setting: ${err.message}`, "error");
+    }
+    minimiseItem.setAttribute("aria-checked", getMinimiseFirst());
+  });
   if (!navigator.platform.includes("Linux")) document.getElementById("submenu-capture-container").classList.add("hidden"); // Not written yet
   document.getElementById("menu-paste").addEventListener("click", () => {
     fileMenu.classList.add("hidden");

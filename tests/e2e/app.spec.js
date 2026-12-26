@@ -947,10 +947,12 @@ test("text, steps and symbols: the selection fits what is drawn, and text starts
         [box[0], box[1], box[2], box[3]] = [Math.min(box[0], x), Math.min(box[1], y), Math.max(box[2], x + 1), Math.max(box[3], y + 1)];
       }
       const b = getLayerBounds(layer, modules.canvasManager.ctx);
-      return Math.max(...[b.left - box[0], b.top - box[1], b.right - box[2], b.bottom - box[3]].map(Math.abs));
+      const sides = [b.left - box[0], b.top - box[1], b.right - box[2], b.bottom - box[3]].map((gap) => Math.round(gap * 10) / 10);
+      return { item: `${layer.type} ${layer.data.text ?? layer.data.symbol} ${layer.data.pixels}`, sides };
     });
   });
-  for (const gap of gaps) expect(gap).toBeLessThan(4);
+  // The items that are off, so that a failure says which
+  expect(gaps.filter(({ sides }) => sides.some((gap) => Math.abs(gap) >= 4))).toEqual([]);
 
   await page.click("#btn-tool-text");
   await expect.poll(() => page.evaluate(() => document.getElementById("property-card-container").getAnimations().length)).toBe(0);
@@ -1032,4 +1034,70 @@ test("the eyedropper takes a colour from the screen, or else from the image", as
   await page.locator("#main-canvas").click({ position: { x: 50, y: 64 } }); // The red cup
   await expect.poll(colour).toMatch(/^#[C-D]\w[01]\w[01]\w$/);
   expect(await layers(page)).toBe(1);
+});
+
+test("text stays where it was typed", async ({ page, launch }) => {
+  await launch();
+  await page.click("#btn-tool-text");
+  await expect.poll(() => page.evaluate(() => document.getElementById("property-card-container").getAnimations().length)).toBe(0);
+  await page.addStyleTag({ content: "#text-input { caret-color: transparent; }" });
+  const canvas = page.locator("#main-canvas");
+  /** The rows and columns of the screen that have red pixels: [left, top, right, bottom] */
+  const redArea = async () => {
+    const png = (await page.screenshot()).toString("base64");
+    return page.evaluate(async (png) => {
+      const image = new Image();
+      image.src = `data:image/png;base64,${png}`;
+      await image.decode();
+      const c = Object.assign(document.createElement("canvas"), { width: image.width, height: image.height }).getContext("2d");
+      c.drawImage(image, 0, 0);
+      const area = document.getElementById("main-canvas").getBoundingClientRect();
+      const [left, top] = [Math.ceil(area.left), Math.ceil(area.top)];
+      const [width, height] = [Math.floor(area.width) - 1, Math.floor(area.height) - 1];
+      const { data } = c.getImageData(left, top, width, height);
+      const box = [width, height, 0, 0];
+      for (let i = 0; i < width * height; i++) {
+        if (data[i * 4] - data[i * 4 + 1] < 128) continue;
+        const [x, y] = [i % width, Math.floor(i / width)];
+        [box[0], box[1], box[2], box[3]] = [Math.min(box[0], x), Math.min(box[1], y), Math.max(box[2], x), Math.max(box[3], y)];
+      }
+      return box;
+    }, png);
+  };
+  const moved = [];
+  const type = async (size, y) => {
+    await page.evaluate((size) => import("/js/state.js").then(({ state }) => Object.assign(state, { textSize: size, currentColour: "#FF0000" })), size);
+    await canvas.click({ position: { x: 200, y } });
+    await page.keyboard.type("HxE");
+    const typed = await redArea();
+    await page.keyboard.press("Control+Enter");
+    await expect(page.locator("#text-input")).toBeHidden();
+    const done = await redArea();
+    moved.push([size, y, ...done.map((n, i) => n - typed[i])]);
+    await page.keyboard.press("Control+z");
+    await expect.poll(() => layers(page)).toBe(0);
+  };
+  for (const [i, size] of ["xs", "sm", "md", "lg"].entries()) {
+    await type(size, 200);
+    await type(size, 151 + i);
+  }
+  // Zoomed out, where the screen shows two pixels of the image as one
+  await page.evaluate(() => import("/js/utils/zoom.js").then(({ applyZoom }) => applyZoom(0.5)));
+  for (const size of ["md", "lg"]) await type(size, 130);
+  // The bottom of the letters must match exactly. Shrinking softens the other edges.
+  expect(moved.filter(([, , left, top, right, bottom]) => bottom || Math.abs(top) > 1 || Math.abs(left) > 1 || Math.abs(right) > 1)).toEqual([]);
+});
+
+test("minimising before a capture can be turned off", async ({ page, launch, home }) => {
+  test.skip(process.platform !== "linux", "Captures are only for Linux so far");
+  await launch();
+  const item = page.locator("#menu-capture-minimise");
+  await page.click("#file-menu-btn");
+  await page.hover("#submenu-capture-container");
+  await expect(item).toHaveAttribute("aria-checked", "true");
+  await item.click();
+  await expect(item).toHaveAttribute("aria-checked", "false");
+  await expect(item).toBeVisible();
+  await page.reload();
+  await expect(item).toHaveAttribute("aria-checked", "false");
 });

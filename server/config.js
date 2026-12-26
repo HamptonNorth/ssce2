@@ -23,7 +23,7 @@ async function readJson(path) {
   }
 }
 
-const readUserConfig = async () => (existsSync(userConfigPath()) ? readJson(userConfigPath()) : {});
+export const readUserConfig = async () => (existsSync(userConfigPath()) ? readJson(userConfigPath()) : {});
 
 export function configCommands(webDir) {
   return {

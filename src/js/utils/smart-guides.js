@@ -6,6 +6,46 @@
 
 import { getSymbolPixels, getTextSize, getTextLineHeight } from "./config.js";
 
+const glyphBoxes = new Map();
+
+/**
+ * Where a step or symbol has pixels, relative to where it is drawn. The browser's own measurements
+ * can't be used: on macOS they are several pixels off. Each one is drawn and measured only once.
+ * @returns {number[]|null} left, top, right, bottom; null if nothing is drawn
+ */
+function getGlyphBox(symbol, font, scale, pixels, ctx) {
+  const key = [symbol, font, scale].join("|");
+  if (glyphBoxes.has(key)) return glyphBoxes.get(key);
+
+  const canvas = ctx.canvas?.ownerDocument.createElement("canvas");
+  if (!canvas) return null; // Unit tests have no page
+  ctx.font = font;
+  const margin = Math.ceil(pixels);
+  const width = (canvas.width = Math.ceil(ctx.measureText(symbol).width * scale) + 2 * margin);
+  const height = (canvas.height = 3 * margin);
+  const own = canvas.getContext("2d", { willReadFrequently: true });
+  own.font = font;
+  own.textBaseline = "top";
+  own.translate(margin, margin);
+  own.scale(scale, scale);
+  own.fillText(symbol, 0, 0);
+
+  const { data } = own.getImageData(0, 0, width, height);
+  const box = [Infinity, Infinity, -Infinity, -Infinity];
+  for (let i = 0; i < width * height; i++) {
+    if (data[i * 4 + 3] < 40) continue; // Nearly invisible edges don't count
+    const x = (i % width) - margin;
+    const y = Math.floor(i / width) - margin;
+    box[0] = Math.min(box[0], x);
+    box[1] = Math.min(box[1], y);
+    box[2] = Math.max(box[2], x + 1);
+    box[3] = Math.max(box[3], y + 1);
+  }
+  const result = box[0] === Infinity ? null : box;
+  glyphBoxes.set(key, result);
+  return result;
+}
+
 /**
  * Get bounding box for a layer in canvas coordinates
  * @param {Object} layer - Layer object
@@ -30,16 +70,24 @@ export function getLayerBounds(layer, ctx) {
     ctx.font = `${fontWeight} ${drawnAt}px system-ui, -apple-system, sans-serif`;
     ctx.textBaseline = "top";
 
-    left = top = Infinity;
-    right = bottom = -Infinity;
-    (isText ? layer.data.text.split("\n") : [layer.data.symbol]).forEach((line, i) => {
-      const metrics = ctx.measureText(line || "X");
-      const y = layer.data.y + i * fontSize * getTextLineHeight();
-      left = Math.min(left, layer.data.x - metrics.actualBoundingBoxLeft * scale);
-      right = Math.max(right, layer.data.x + metrics.actualBoundingBoxRight * scale);
-      top = Math.min(top, y - metrics.actualBoundingBoxAscent * scale);
-      bottom = Math.max(bottom, y + metrics.actualBoundingBoxDescent * scale);
-    });
+    const box = isText ? null : getGlyphBox(layer.data.symbol, ctx.font, scale, pixels, ctx);
+    if (box) {
+      left = layer.data.x + box[0];
+      top = layer.data.y + box[1];
+      right = layer.data.x + box[2];
+      bottom = layer.data.y + box[3];
+    } else {
+      left = top = Infinity;
+      right = bottom = -Infinity;
+      (isText ? layer.data.text.split("\n") : [layer.data.symbol]).forEach((line, i) => {
+        const metrics = ctx.measureText(line || "X");
+        const y = layer.data.y + i * fontSize * getTextLineHeight();
+        left = Math.min(left, layer.data.x - metrics.actualBoundingBoxLeft * scale);
+        right = Math.max(right, layer.data.x + metrics.actualBoundingBoxRight * scale);
+        top = Math.min(top, y - metrics.actualBoundingBoxAscent * scale);
+        bottom = Math.max(bottom, y + metrics.actualBoundingBoxDescent * scale);
+      });
+    }
   } else if (layer.type === "shape" || layer.type === "highlight") {
     left = layer.data.x;
     top = layer.data.y;

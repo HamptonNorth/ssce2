@@ -3,6 +3,7 @@
 import { existsSync, mkdirSync, readdirSync, rmSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { readUserConfig } from "./config.js";
 import { showMenu } from "./dialogs.js";
 import { cacheDir } from "./paths.js";
 import { hideWindow, isKde, raiseWindow } from "./window.js";
@@ -116,6 +117,12 @@ export async function pickColour() {
   return hex(r * 65536 + g * 256 + b);
 }
 
+/** Move the window out of the way, unless the user turned that off, for example to capture SSCE2 itself */
+async function makeWay() {
+  const { capture } = await readUserConfig();
+  if (capture?.minimiseFirst !== false) await hideWindow();
+}
+
 // As in the .desktop file and the File menu
 const MENU = {
   "Capture Area": { kind: "area", add: false },
@@ -137,7 +144,7 @@ export async function captureFromDesktop(kind, add) {
     ({ kind, add } = MENU[choice]);
     await Bun.sleep(300); // While the menu fades out, so that it isn't in the picture
   }
-  if (add) await hideWindow(); // The window with the first capture is often on top of the next one
+  if (add) await makeWay(); // The window with the first capture is often on top of the next one
   let file = null;
   try {
     file = await capture(kind);
@@ -160,7 +167,7 @@ export const captureCommands = {
 
   /** From the menu in the window, which is in the way */
   async capture_screen({ kind }) {
-    await hideWindow();
+    await makeWay();
     try {
       return await capture(kind);
     } finally {

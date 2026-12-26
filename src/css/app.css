@@ -449,6 +449,10 @@ body {
   opacity: 0;
 }
 
+[role="menuitemcheckbox"][aria-checked="false"] svg {
+  visibility: hidden;
+}
+
 /* On short windows, tighten the File menu so that its last items stay in reach */
 @media (max-height: 800px) {
   #file-menu > button,

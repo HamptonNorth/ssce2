@@ -265,6 +265,15 @@ export async function saveSymbols(symbols) {
   defaults.symbols = JSON.parse(await run("get_defaults_config")).symbols;
 }
 
+/** Whether SSCE2 gets out of the way of a screen capture */
+export const getMinimiseFirst = () => defaults?.capture?.minimiseFirst !== false;
+
+export async function saveMinimiseFirst(minimiseFirst) {
+  const value = { ...defaults.capture, minimiseFirst };
+  await run("save_setting", { name: "capture", value });
+  defaults.capture = value;
+}
+
 /**
  * Get the sizes of new symbols and steps
  * @returns {Object} Pixels for each size name

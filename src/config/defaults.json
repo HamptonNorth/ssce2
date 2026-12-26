@@ -118,6 +118,9 @@
   "recentFiles": {
     "maxCount": 20
   },
+  "capture": {
+    "minimiseFirst": true
+  },
   "toast": {
     "durationMs": 3000,
     "errorDurationMs": 5000
