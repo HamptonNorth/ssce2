@@ -1,8 +1,11 @@
-import { copyFileSync, existsSync, readdirSync, readFileSync, utimesSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, utimesSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { expect, test } from "./fixtures.js";
 
 const layers = (page) => page.evaluate(() => import("/js/state.js").then((m) => m.modules.layerManager.getLayers().length));
+
+/** The user's own settings file, in a test's home folder */
+const settingsFile = (home) => join(home, { win32: "AppData/Roaming", darwin: "Library/Application Support" }[process.platform] || ".config", "ssce2/defaults.json");
 
 const canvasSize = (page) => page.evaluate(() => [document.getElementById("main-canvas").width, document.getElementById("main-canvas").height]);
 /** Where each image is on the canvas: [x, y] */
@@ -136,8 +139,7 @@ test("offers to recover work after a crash, with the right date", async ({ page,
 
 test("settings: edit, save and reset", async ({ page, launch, home }) => {
   await launch();
-  const folder = { win32: "AppData/Roaming", darwin: "Library/Application Support" }[process.platform] || ".config";
-  const file = join(home, folder, "ssce2/defaults.json");
+  const file = settingsFile(home);
   const open = async () => {
     await page.click("#btn-settings");
     await page.click("#menu-edit-settings");
@@ -1036,7 +1038,10 @@ test("the eyedropper takes a colour from the screen, or else from the image", as
   expect(await layers(page)).toBe(1);
 });
 
-test("text stays where it was typed", async ({ page, launch }) => {
+test("text stays where it was typed", async ({ page, launch, home }) => {
+  // No snapshot reminder, which would cover the canvas after ten edits
+  mkdirSync(dirname(settingsFile(home)), { recursive: true });
+  writeFileSync(settingsFile(home), JSON.stringify({ autosave: { enabled: false, snapshotReminderEdits: 0 } }));
   await launch();
   await page.click("#btn-tool-text");
   await expect.poll(() => page.evaluate(() => document.getElementById("property-card-container").getAnimations().length)).toBe(0);
