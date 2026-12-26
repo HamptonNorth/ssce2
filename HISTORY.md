@@ -1,15 +1,19 @@
 # SSCE2 Development History
 
-## v0.9.3 (in development, December 2026)
+## v0.9.4 (in development, December 2026)
+
+- Text no longer moves up slightly when you finish typing it
+- File > Capture > Minimise SSCE2 First can be turned off, to capture SSCE2 itself
+- No arrow below the settings button
+- Selection boxes also fit symbols on macOS
+
+## v0.9.3 (December 2026, not released)
 
 - The selection box fits text, symbols and steps exactly. It used to reach below symbols and steps.
 - Text starts level with the pointer instead of above it
 - On a blank canvas, the first item can be selected, moved and deleted
 - The palette has 10 colours instead of 6
 - Positioning with the arrow keys is one undo and one edit, however long it takes
-- Text no longer moves up slightly when you finish typing it
-- File > Capture > Minimise SSCE2 First can be turned off, to capture SSCE2 itself
-- No arrow below the settings button
 
 ## v0.9.2 (December 2026, not released)
 
